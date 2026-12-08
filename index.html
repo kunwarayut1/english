@@ -2470,6 +2470,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   else if(d.lib!=null){view={ep:null,step:0,lib:+d.lib};render();scrollTo(0,0)}
   else if(d.test!=null){view={ep:null,step:0,test:+d.test};render();scrollTo(0,0)}
   else if(d.short!=null){view={ep:null,step:0,short:true};render();scrollTo(0,0)}
+  else if(d.next!=null&&view.ep!=null&&view.step>=nSteps(view.ep)-1){const f=$("#finish");if(f)f.click()}
   else if(d.next!=null){const was=view.step;view.step=Math.min(was+1,nSteps(view.ep)-1);view.brk=false;render();scrollTo(0,0)}
   else if(d.cont!=null){view.brk=false;render();scrollTo(0,0)}
   else if(d.ep!=null){view={ep:+d.ep,step:U().pos[+d.ep]&&!U().fin[+d.ep]?U().pos[+d.ep]:0};render();scrollTo(0,0)}
@@ -2489,7 +2490,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=264;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=265;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
