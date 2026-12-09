@@ -1537,7 +1537,7 @@ function stepListen(e,i){const st=$("#stage"),t=T(),u=U();
   const SRQ=(INFRAME?null:(window.SpeechRecognition||window.webkitSpeechRecognition));
   const qaVoice=["Teacher Sam","Narrator","Host","Linda"][i%4];
   const qsSpoken=()=>{const box=$("#gq"),G=GEN[i];let k=0;const doneHTML=[];const R=(u.qa||(u.qa={}))[i]={first:0,again:0,shown:0,n:G.length};
-    const fin=()=>{box.innerHTML=doneHTML.join("")+`<div class="note"><b>Questions done.</b> Understood the first time: <b>${R.first}/${R.n}</b> · after “say that again”: <b>${R.again}</b> · needed the answer: <b>${R.shown}</b></div><div id="clue"></div>`;
+    const fin=()=>{box.innerHTML=doneHTML.join("")+`<div class="note"><b>Questions done.</b> Understood the first time: <b>${R.first}/${R.n}</b> · after listening again: <b>${R.again}</b> · needed the answer: <b>${R.shown}</b></div><div id="clue"></div>`;
       t.g=true;save();if(e.clue){u.clues[i]=true;save();$("#clue").innerHTML=`<div class="note"><b>Mystery clue:</b> ${esc(e.clue)}</div>`}};
     const one=()=>{if(k>=G.length)return fin();const g=G[k],ans=g[1][g[2]],wrong=g[1].filter((_,j)=>j!==g[2]),keys=qaKeys(g[0],ans,wrong);let asks=0,tries=0,closed=false;
       box.innerHTML=doneHTML.join("")+`<div class="q"><h3>Question ${k+1}/${G.length} 🎧</h3><p class="small muted">Listen to the question. Then choose the answer. The question is not written here.</p>
@@ -1545,7 +1545,7 @@ function stepListen(e,i){const st=$("#stage"),t=T(),u=U();
         <div class="btnrow"><button class="chip" id="qar">“Sorry, could you say that again?”</button><button class="chip" id="qas">“Could you speak more slowly?”</button></div>
         <div id="qao"></div><div class="btnrow"><button class="btn ghost" id="qai">I don't understand</button></div></div>`;
       const out=$("#qao");
-      $("#qap").onclick=()=>sayOne(g[0],qaVoice);
+      $("#qap").onclick=()=>{asks++;sayOne(g[0],qaVoice)};
       $("#qar").onclick=()=>{asks++;sayOne(g[0],qaVoice)};
       $("#qas").onclick=()=>{asks++;saySlow(g[0],qaVoice)};
       const reveal=(ok,said)=>{if(closed)return;closed=true;stop();
@@ -2578,7 +2578,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=277;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=278;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
