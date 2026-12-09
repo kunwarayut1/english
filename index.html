@@ -1086,9 +1086,9 @@ const STEPS=[
 const nStepsOld=i=>(typeof WORK!=="undefined"&&WORK[i])?STEPS.length:18;
 /* daily plan: core every day + 2 rotating pages (3-day cycle) — about 40 min */
 function PLAN(i){const e=EP[i],r=i%3,hasR=typeof READ!=="undefined"&&READ[i],hasW=typeof WORK!=="undefined"&&WORK[i];
-  const A=r===0?[10,9]:r===1?[8,hasR?17:10]:[e.pod?14:16];
+  const A=r===0?[10,9]:r===1?[8,hasR?17:10]:[e.pod?7:16];
   const B=r===0?[12,4]:r===1?[...(hasW?[19,22]:[]),5]:[15,6,4];
-  return [0,1,2,3,7,...A,11,...B]}
+  return [0,1,2,3,e.pod?14:7,...A,11,...B]}
 const nSteps=i=>PLAN(i).length;
 function posMig(){for(const k of ["chom","nont"]){const x=S.users&&S.users[k];if(!x||x.posv===2)continue;const o=x.pos||{};for(const key in o){const i=+key;if(!EP[i])continue;const P=PLAN(i),old=+o[key]||0;let p=P.findIndex(s=>s>=old);if(p<0)p=P.length-1;o[key]=p}x.posv=2}}
 let tmp={};const T=()=>tmp[view.ep]||(tmp[view.ep]={});
@@ -2492,7 +2492,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=266;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=267;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
