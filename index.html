@@ -670,7 +670,7 @@ let AUDIOPREF=[];function aCands(t,slow){const b=slow?(typeof AUDIOSLOW!=="undef
 function say(text,who,done,rate){const slowRec=rate==="slow"&&arec(text,1);if(rate==="slow")rate=slowRec?1:0.85;const rec=slowRec||arec(text),ctx=rec&&aCtx();
   
   if(!ctx)return ttsSay(text,who,done,rate);
-  const tok=playId;loadGroup(rec[0]).then(buf=>{if(tok!==playId)return;if(!buf)return ttsSay(text,who,done,rate);
+  const tok=playId;loadGroup(rec[0]).then(b=>b||loadGroup(rec[0])).then(buf=>{if(tok!==playId)return;if(!buf)return ttsSay(text,who,done,rate);
     stopAudio();const s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=typeof rate==="number"&&rate>=0.78&&rate<=1.2?rate:(rate&&rate<1?0.75:1);s.connect(ctx.destination);
     s.onended=()=>{if(curSrc===s)curSrc=null;karaStop();done&&done()};curSrc=s;s.start(0,Math.max(0,rec[1]-0.02),rec[2]+0.24);karaStart(text,rec[2]/s.playbackRate.value,()=>ctx.currentTime)})}
 function preloadLesson(i){const e=EP[i];[e.lines[0]&&AUDIOIDX[e.lines[0][1]],e.vocab[0]&&AUDIOIDX[e.vocab[0][0]]].forEach(r=>r&&loadGroup(r[0]));if(EP[i].pod)loadGroup("P"+EP[i].pod.n)}
@@ -1280,7 +1280,7 @@ function stepSayIt(e,i,over){const st=$("#stage"),u=U();u.hard=u.hard||[];
   draw();}
 
 /* ---------- At work (meeting English, British voices) ---------- */
-function stepWork(e,i,P){const st=$("#stage"),u=U(),W=(typeof WORK!=="undefined")&&WORK[i],t=T();AUDIOPREF=["W"+i];
+function stepWork(e,i,P){const st=$("#stage"),u=U(),W=(typeof WORK!=="undefined")&&WORK[i],t=T();AUDIOPREF=["W"+i];loadGroup("W"+i);
   const nx=document.querySelector("[data-next],#finish");
   u.work=u.work||{};if(u.work[i])t.workDone=true;
   const unlock=()=>{t.workDone=true;if(W&&!u.work[i]){u.work[i]=1;save()}if(nx){nx.disabled=false;nx.title=""}};
@@ -2578,7 +2578,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=276;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=277;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
