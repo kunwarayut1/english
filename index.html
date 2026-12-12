@@ -2438,6 +2438,7 @@ function wrItems(n,k,d){const x=WR[n],S=n+"."+k+".",X=key=>x.ex?x.ex[key]:null;
  const ce=j=>({k:"mc",lab:"✅ Choose the correct sentence",o:[x.ce[j][0],...x.ce[j][1]],note:`<b>${esc(x.ce[j][0])}</b> · ${esc(x.ce[j][2])}`,seed:S+"c"+j,ex:X("ce"+j)});
  const qz=j=>{const q=x.quiz[j];return {k:"mc",lab:"✏️ Choose the answer",q:`<div style="font-size:1.12rem;font-weight:600">${wrGap(q[0])}</div>`,o:[q[1][q[2]],...q[1].filter((_,z)=>z!==q[2])],note:esc(q[3]),say:/___/.test(q[0])?q[0].replace("___",q[1][q[2]]):q[1][q[2]],seed:S+"q"+j,ex:X("quiz"+j)}};
  const fx=j=>{const f=x.fix[j];return {k:"mc",lab:"🛠 This sentence is wrong · choose the fixed one",q:`<div style="font-weight:600;font-size:1.05rem"><s style="color:var(--bad)">${esc(f[0])}</s></div>`,o:[f[1],...f[2]],note:`<b>${esc(f[1])}</b> · ${esc(f[3])}`,seed:S+"f"+j,ex:X("fix"+j)}};
+ if(k===-1)return wrShuf([qz(0),qz(1),qz(2),qz(3),qz(4),ce(0),ce(1),ce(2),fx(0),fx(1)],S+"pt"+d);
  let a;const A=[fs(0),ce(0),qz(0),ty(0),bd(0),fs(1),qz(1),ty(1)],B=[fs(2),ce(1),qz(2),ty(2),bd(1),fx(0),ty(3),fs(3),qz(3)],C=[fs(4),ce(2),ty(4),bd(2),fx(1),ty(5),qz(4),fs(5),ty(6),bd(3),fx(2),ty(7)];
  if(x.st){const sx=j=>{const q=x.st[j];return {k:"mc",lab:"🔎 What type of sentence is this?",q:`<div style="font-size:1.12rem;font-weight:600">${esc(q[0])}</div>`,o:[q[1][q[2]],...q[1].filter((_,z)=>z!==q[2])],note:`<b>${q[1][q[2]]}</b> · ${esc(q[3])}`,say:q[0],seed:S+"s"+j}};A.push(sx(0),sx(1),ty(8));B.push(sx(2),sx(3),sx(4),ty(9));C.push(sx(5),sx(6),sx(7),ty(10))}
  if(k===0)a=[{k:"story",p:x.story,u:n,seed:S+"st"},...x.rules.map((r,j)=>({k:"rule",r,j,seed:S+"r"+j})),...A];
@@ -2450,19 +2451,19 @@ function wrItems(n,k,d){const x=WR[n],S=n+"."+k+".",X=key=>x.ex?x.ex[key]:null;
 function wrRound(st,items,K,onEnd){const t=T();const R=t[K]||(t[K]={k:0,ok:0,n:0,combo:0,best:0});
  const draw=()=>{if(R.k>=items.length)return onEnd(R);const it=items[R.k];let answered=false;
   st.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div class="bar" style="flex:1"><i style="width:${Math.round(R.k/items.length*100)}%"></i></div><span class="small muted">${R.k+1}/${items.length}</span>${R.combo>=3?`<b class="small" style="color:var(--accent)">🔥 ${R.combo} in a row</b>`:""}</div><div id="wrc" class="q" style="border-top:0;padding-top:4px"></div>`;
-  WRI[it.k](st.querySelector("#wrc"),it,ok=>{if(answered||ok==null)return;answered=true;R.n++;if(ok){R.ok++;R.combo++;R.best=Math.max(R.best,R.combo);wrGood()}else{R.combo=0;wrBad()}},()=>{R.k++;draw();st.scrollIntoView({block:"start",behavior:"smooth"})})};
+  WRI[it.k](st.querySelector("#wrc"),it,ok=>{if(answered||ok==null)return;answered=true;R.n++;if(ok){R.ok++;R.combo++;R.best=Math.max(R.best,R.combo);wrGood()}else{R.combo=0;(R.bad||(R.bad=[])).push(R.k);wrBad()}},()=>{R.k++;draw();st.scrollIntoView({block:"start",behavior:"smooth"})})};
  draw()}
 /* ---- rules recap (open on demand) ---- */
 function wrRules(x){return `<details class="note small" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📘 Review the rules</summary>${x.rules.map((r,j)=>`<div style="margin-top:8px"><div>${j+1}. ${r[0]}</div><div>✅ <b>${esc(r[1])}</b></div><div>❌ <s style="color:var(--bad)">${esc(r[2])}</s></div></div>`).join("")}</details>`}
 const WRPASS=.8;
 /* ---- the lesson step ---- */
-function stepWR(e,i){const st=$("#stage"),nx=document.querySelector("[data-next]"),w=wrU();const at=wrDayOf(i);let n=at.n,k=at.k;const extra=n>=WR.length;if(extra){n=(n+k)%WR.length;k=3}const x=WR[n],K="wr4_"+i;
- const head=`<div><span class="eyebrow">Grammar · ${x.lv} · Unit ${n+1}/${WR.length}${extra?" · Review":""}</span><h3 style="margin:2px 0">${esc(x.t)}</h3><div class="small muted">${esc(x.th)}</div>${k>0?wrRules(x):""}</div>`;
+function stepWR(e,i){const st=$("#stage"),nx=document.querySelector("[data-next]"),w=wrU();const at=wrDayOf(i);let n=at.n,k=at.k;const extra=n>=WR.length;if(extra){n=(n+k)%WR.length;k=3}const x=WR[n],K="wr4_"+i,P=w.pt||(w.pt={});
+ const head=`<div><span class="eyebrow">Grammar · ${x.lv} · Unit ${n+1}/${WR.length}${extra?" · Review":""}</span><h3 style="margin:2px 0">${esc(x.t)}</h3><div class="small muted">${esc(x.th)}</div>${k>0?wrRules(x):""}${k===0&&!extra&&P[n]&&!P[n].pass?`<div class="small" style="margin-top:6px">⚡ Quick check: ${P[n].ok}/${P[n].n} · Let's learn this unit.</div>`:""}</div>`;
  const lock=()=>{if(nx){nx.disabled=true;nx.title="Finish first"}},unlock=()=>{if(nx){nx.disabled=false;nx.title=""}};
  const later=()=>{for(const j in w.at)if(+j>i)return true;return false};
- const nextTxt=r=>extra?"":r.pass?(n+1<WR.length?`✅ Unit passed! Next lesson: Unit ${n+2}`:"✅ All units passed! Next lessons are review."):`Next lesson: more practice on this unit. You need ${Math.round(WRPASS*100)}% to pass.`;
+ const nextTxt=r=>extra?"":r.pass?(r.pt?"⚡ Quick check passed! ":"")+(n+1<WR.length?`✅ Unit passed! Next lesson: Unit ${n+2}`:"✅ All units passed! Next lessons are review."):`Next lesson: more practice on this unit. You need ${Math.round(WRPASS*100)}% to pass.`;
  const show=r=>{st.innerHTML=head+`<div style="text-align:center;padding:14px 0 6px"><div style="font-size:1.5rem;font-weight:800">Score ${r.ok}/${r.n}</div><div class="small" style="margin-top:6px">${nextTxt(r)}</div></div><div class="btnrow"><button class="btn ghost" id="wra">Try again</button></div>`;
-  st.querySelector("#wra").onclick=()=>{delete T()[K];stepWR(e,i)}};
+  st.querySelector("#wra").onclick=()=>{T()[K]={k:0,ok:0,n:0,combo:0,best:0};stepWR(e,i)}};
  const fin=R=>{const p=R.n?R.ok/R.n:1,pass=!extra&&p>=WRPASS,old=w.res[i];
   const r={ok:R.ok,n:R.n,pass:!!(pass||(old&&old.pass))};w.res[i]=r;if(!old)addPts(2);
   if(!extra&&!later()){if(r.pass){w.n=n+1;w.k=0}else{w.n=n;w.k=k+1}}
@@ -2471,6 +2472,12 @@ function stepWR(e,i){const st=$("#stage"),nx=document.querySelector("[data-next]
   save();unlock();show(r)};
  const t=T();
  if(w.res[i]&&!t[K]){unlock();const r=w.res[i];if(r.old){st.innerHTML=head+`<div class="small muted" style="text-align:center;padding:14px 0">Already done</div><div class="btnrow"><button class="btn ghost" id="wra">Try again</button></div>`;st.querySelector("#wra").onclick=()=>{t[K]={k:0,ok:0,n:0,combo:0,best:0};stepWR(e,i)};return}show(r);return}
+ if(k===0&&!extra&&!P[n]){lock();const body=document.createElement("div");body.style.cssText="display:flex;flex-direction:column;gap:10px;margin-top:6px";
+  const run=()=>{t[K+"p0"]=1;st.innerHTML=head;st.appendChild(body);wrRound(body,wrItems(n,-1,i),K+"p",R=>{const pass=R.ok/R.n>=WRPASS;P[n]={ok:R.ok,n:R.n,pass};(R.bad||[]).forEach(b=>wrQueue(n,b%x.ty.length,false));
+   if(pass){const r={ok:R.ok,n:R.n,pass:true,pt:1};w.res[i]=r;addPts(2);if(!later()){w.n=n+1;w.k=0}try{confetti(innerWidth/2,innerHeight/3,24)}catch(_){}save();unlock();show(r)}else{save();delete t[K];stepWR(e,i)}})};
+  if(t[K+"p0"])return run();
+  st.innerHTML=head+`<div class="note" style="margin-top:8px"><b>⚡ Quick check · 10 questions</b><div class="small" style="margin-top:6px">Already know this unit? Get ${Math.ceil(WRPASS*10)}/10 to pass it today. The next lesson starts Unit ${n+2}.</div><div class="small muted" style="margin-top:4px">ถ้าได้ไม่ถึง ก็เรียน Unit นี้ต่อตามปกติเลย ข้อที่ผิดจะกลับมาให้ทบทวนวันหลัง</div></div><div class="btnrow"><button class="btn" id="wrpt">Start</button></div>`;
+  st.querySelector("#wrpt").onclick=run;return}
  lock();
  const body=document.createElement("div");st.innerHTML=head;st.appendChild(body);body.style.cssText="display:flex;flex-direction:column;gap:10px;margin-top:6px";
  const items=wrItems(n,k,i);
@@ -2609,7 +2616,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=279;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=280;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
