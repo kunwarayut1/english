@@ -2527,7 +2527,7 @@ WRI.ord=function(box,it,ans,next){const P=it.p,R=["Topic sentence","Explanation"
 const CVEXP={"i'm":"i am","you're":"you are","we're":"we are","they're":"they are","it's":"it is","that's":"that is","she's":"she is","he's":"he is","don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","won't":"will not","wouldn't":"would not","i'd":"i would","i've":"i have","haven't":"have not","hasn't":"has not","isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not","i'll":"i will","you'll":"you will","we'll":"we will","couldn't":"could not","shouldn't":"should not","im":"i am","dont":"do not","doesnt":"does not","didnt":"did not","cant":"cannot","wont":"will not","ive":"i have","isnt":"is not","arent":"are not","wasnt":"was not","havent":"have not","wouldnt":"would not","thats":"that is","its":"it is"};
 const CVIRR=new Set("was were went came saw took made gave got had did said told found felt knew left met paid ran sat stood thought bought brought caught taught wrote spoke broke chose drove ate fell forgot lost kept slept heard read began became sent spent built understood won wore woke sang drank swam threw grew flew hid held hurt let put set cut shut quit".split(" "));
 function cvNorm(t){t=String(t).toLowerCase().replace(/[’]/g,"'").replace(/-/g," ").replace(/favourite/g,"favorite").replace(/[^a-z' ]/g," ");return t.split(/\s+/).filter(Boolean).map(w=>CVEXP[w]||w).join(" ").replace(/can not/g,"cannot")}
-function cvRx(f,loose){const sl=[];const r=f.replace(/\{(X|V1|ING|V2)\}/g,(m,k)=>{sl.push(k);return k==="X"?"(.+)":loose?"([a-z']+)":k==="ING"?"([a-z]+ing)":"([a-z']+)"});return {re:new RegExp("(?:^| )"+r),sl}}
+function cvRx(f,loose){const sl=[];const r=f.replace(/\((?!\?)/g,"(?:").replace(/\{(X|V1|ING|V2)\}/g,(m,k)=>{sl.push(k);return k==="X"?"(.+)":loose?"([a-z']+)":k==="ING"?"([a-z]+ing)":"([a-z']+)"});return {re:new RegExp("(?:^| )"+r),sl}}
 function cvIng(w){if(/ie$/.test(w))return w.slice(0,-2)+"ying";if(/[^aeiou]e$/.test(w)&&!/ee$/.test(w))return w.slice(0,-1)+"ing";return w.replace(/(s|ed)$/,"")+"ing"}
 function cvSlotOk(k,w,before){if(k==="X")return true;if(k==="ING")return /ing$/.test(w);if(k==="V2")return CVIRR.has(w)||/ed$/.test(w);
  if(/ing$/.test(w)&&w.length>4)return false;if(/ed$/.test(w)&&!/(need|feed|speed|seed|bleed)$/.test(w))return false;if(/^(to)$/.test(w))return false;
@@ -2622,7 +2622,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=282;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=283;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
