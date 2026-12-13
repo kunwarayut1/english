@@ -2539,7 +2539,11 @@ function cvCheck(ans,c){const t=cvNorm(ans),n=t.split(" ").filter(Boolean).lengt
    if(k==="ING")return {ok:false,msg:`<b>${esc(w)}</b> → ตรงนี้ต้องเป็น V-ing เช่น <b>${esc(cvIng(w))}</b>`};
    if(k==="V2")return {ok:false,msg:`<b>${esc(w)}</b> → เล่าเรื่องที่เกิดไปแล้ว ใช้ V2 (เช่น went, bought, -ed)`};
    return {ok:false,msg:`<b>${esc(w)}</b> → ตรงนี้ใช้ V1 (ไม่เติม -s / -ed / -ing)`}}}}
+ const sp=cvSpell(t,c);if(sp.length)return {ok:false,msg:"✏️ Check the spelling: "+sp.map(([a,b])=>`<b>${esc(a)}</b> → <b>${esc(b)}</b>`).join(", ")};
  return {ok:false,msg:"That doesn't answer the question yet. Try one of the frames above."}}
+function cvLev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return d[b.length]}
+function cvSpell(t,c){const K=new Set();[...c.f,c.m||"",c.q||""].forEach(f=>cvNorm(String(f).replace(/\{[A-Z0-9]+\}/g," ").replace(/[()|?\\]/g," ")).split(" ").forEach(w=>{if(w.length>=4)K.add(w)}));
+ const out=[];new Set(t.split(" ")).forEach(w=>{if(w.length<4||K.has(w)||(typeof WG!=="undefined"&&wgLook(w)))return;let best=null,bd=3;K.forEach(k=>{if(Math.abs(k.length-w.length)>2)return;const d=cvLev(w,k);if(d<bd){bd=d;best=k}});if(best&&bd<=2)out.push([w,best])});return out}
 function cvShow(f){let s=f.replace(/\(([^()]*?) \)\?/g,"($1)").replace(/\(([^()]*\|[^()]*)\)\? ?\?? ?/g,(m,x)=>"("+x.split("|").join(" / ")+") ").replace(/\(([^()]*\|[^()]*)\)/g,(m,x)=>x.split("|").join(" / ")).replace(/\?/g,"").replace(/\{X\}/g,"…").replace(/\{V1\}/g,"V1").replace(/\{ING\}/g,"V-ing").replace(/\{V2\}/g,"V2").replace(/\bi\b/g,"I").replace(/\s+/g," ").trim();return s.charAt(0).toUpperCase()+s.slice(1)}
 function stepConv(e,i){const st=$("#stage"),nx=document.querySelector("[data-next]"),L=CONV[i]||[],t=T();t.cv=t.cv||L.map(()=>({n:0,ok:false,rev:false,txt:false,th:false,snd:false,a:"",msg:""}));
  const done=()=>t.cv.every(x=>x.ok||x.rev);const lock=()=>{if(nx){nx.disabled=!done();nx.title=done()?"":"Answer all first"}};
@@ -2618,7 +2622,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=281;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=282;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
