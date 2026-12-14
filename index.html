@@ -1594,16 +1594,17 @@ function stepDict(e,i,opt){const st=$("#stage");const rs=roots(i);const u=U();co
    L.forEach((l,li)=>{String(l[1]).split(/(\s+)/).forEach((w,wi)=>{const c=w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g,"").replace(/'s$/,"");const lw=c.toLowerCase();if(!c||(!/^\d/.test(c)&&c.length<3)||/^(the|and|but|you|your|that|this|with|have|was|were|are|for|not|just|what|can|our|she|his|her|they|them)$/.test(lw))return;
     let sc=0;if(isVocab(lw,rs))sc+=3;if(/^\d/.test(c))sc+=2;if(wi>0&&/^[A-Z]/.test(c))sc+=1;if(c.length>=6)sc+=1;if(sc>0)cand.push({li,wi,w:c,lw,sc})})});
    const per=Math.max(1,Math.ceil(8/Math.max(1,L.length)));const cnt={};cand.sort((x,y)=>y.sc-x.sc||x.li-y.li).forEach(c=>{if(pick.length>=8||used.has(c.lw)||(cnt[c.li]||0)>=per)return;used.add(c.lw);cnt[c.li]=(cnt[c.li]||0)+1;pick.push(c)});
-   if(pick.length<4)return fin();const key=c=>c.li+"_"+c.wi;const P=new Map(pick.map((c,n)=>[key(c),n]));let tok=0,checked=null;
+   if(pick.length<4)return fin();const key=c=>c.li+"_"+c.wi;const P=new Map(pick.map((c,n)=>[key(c),n]));let tok=0,checked=null,plays=0;
    const html=()=>L.map((l,li)=>`<div style="line-height:2.1"><b class="small muted">${esc(l[0])}:</b> ${String(l[1]).split(/(\s+)/).map((w,wi)=>{const n=P.get(li+"_"+wi);if(n==null)return esc(w);const c=pick[n];const pre=w.slice(0,w.indexOf(c.w)),post=w.slice(w.indexOf(c.w)+c.w.length);
      const st2=checked?(checked[n]?"border-color:var(--good,#4caf50)":"border-color:var(--bad,#e53935)"):"";return `${esc(pre)}<input data-g="${n}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:${Math.max(4,c.w.length+1)}ch;font:inherit;padding:2px 6px;border-radius:8px;border:2px solid var(--line,#ddd);${st2}" ${checked?"disabled":""}>${checked&&!checked[n]?`<b class="small" style="color:var(--good,#2e7d32)"> ${esc(c.w)}</b>`:""}${esc(post)}`}).join("")}</div>`).join("");
    const vals=pick.map(()=>"");
-   const play=()=>{stop();const my=++tok;const seq=j=>{if(my!==tok||j>=L.length)return;say(L[j][1],L[j][0],()=>seq(j+1))};seq(0)};
-   const d=()=>{st.innerHTML=`<span class="eyebrow">🎧 Whole story · fill in the blanks</span><p class="small muted">Listen to the whole story. It does not stop after each sentence. Fill in the missing words while you listen. Spelling must be correct, like in the exam. You can listen again.</p>
+   const pl=()=>{const b=$("#gp");if(!b)return;if(checked){b.disabled=false;b.textContent="▶ Listen again with the answers"}else{b.disabled=plays>=2;b.textContent=plays>=2?"No more plays · tap Check":(plays?"▶ Listen again (last time)":"▶ Play the whole story")}};
+   const play=()=>{if(!checked&&plays>=2)return;if(!checked)plays++;pl();stop();const my=++tok;const seq=j=>{if(my!==tok||j>=L.length)return;say(L[j][1],L[j][0],()=>seq(j+1))};seq(0)};
+   const d=()=>{st.innerHTML=`<span class="eyebrow">🎧 Whole story · fill in the blanks</span><p class="small muted">Listen to the whole story first. Then type the missing words. You can listen 2 times. Then tap Check to see the answers, and listen once more. Spelling must be correct, like in the exam.</p>
     <div class="btnrow"><button class="btn" id="gp">▶ Play the whole story</button><button class="btn ghost" id="gs">⏹ Stop</button></div><div class="note" style="text-align:left">${html()}</div>
     ${checked?`<p><b>${checked.filter(Boolean).length}/${pick.length}</b> correct. ${checked.every(Boolean)?"Perfect!":"Green words show the right spelling."}</p><div class="btnrow"><button class="btn" id="gn">Next →</button></div>`:`<div class="btnrow"><button class="btn" id="gc">Check</button></div>`}`;
     st.querySelectorAll("[data-g]").forEach(x=>{x.value=vals[+x.dataset.g];x.oninput=()=>{vals[+x.dataset.g]=x.value}});
-    $("#gp").onclick=play;$("#gs").onclick=()=>{tok++;stop()};
+    $("#gp").onclick=play;pl();$("#gs").onclick=()=>{tok++;stop()};
     const c=$("#gc");if(c)c.onclick=()=>{const nm=v=>String(v).toLowerCase().trim().replace(/[.,!?;:"]/g,"").replace(/[’]/g,"'");checked=pick.map((p2,n)=>nm(vals[n])===nm(p2.w));gres=Math.round(100*checked.filter(Boolean).length/pick.length);if(!checked.every(Boolean))wrBad();tok++;stop();d()};
     const nb=$("#gn");if(nb)nb.onclick=()=>{tok++;stop();fin()}};d();setTimeout(play,300)};
   const one=()=>{if(k>=e.dict.length)return (!opt&&gres==null)?gap():fin();const [who,text]=e.lines[e.dict[k]];const W=words(text);const END=(text.trim().match(/[.?!]$/)||["."])[0];
@@ -2694,7 +2695,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=286;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=287;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
