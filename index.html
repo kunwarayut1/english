@@ -1576,13 +1576,13 @@ function renderX2(e,box){const x=e.x2;if(!x)return;const qv="Linda";
     $("#xf").innerHTML=`<div class="note">${okMark(ok)} <b>Question:</b> ${esc(x.q[0])}<div style="margin-top:6px"><b>${x.who}:</b> ${esc(x.text)}</div><div class="small muted">${esc(x.th)}</div></div>`})}
 
 /* 4. dictation */
-function stepDict(e,i,opt){const st=$("#stage");const rs=roots(i);const u=U();const lvl=u.lvl;let k=0;const res=[];
+function stepDict(e,i,opt){const st=$("#stage");const rs=roots(i);const u=U();const lvl=u.lvl;let k=0;const res=[];let gres=null;
   const fin=()=>{const acc=Math.round(res.reduce((a,b)=>a+b,0)/res.length);if(opt){addPts(Math.round(acc/20),u);save();return opt.done(acc)}u.acc[i]=acc;addPts(Math.round(acc/10),u);let msg;
     const prevAcc=Object.keys(u.acc).map(Number).filter(j=>j<i).sort((a,b)=>b-a).map(j=>u.acc[j])[0];if(acc>=85&&u.lvl<4&&prevAcc>=85){u.lvl++;msg=`Good job! 2 lessons in a row. Dictation moves up to “${LV[u.lvl]}”.`}
     else if(acc<50&&u.lvl>1){u.lvl--;msg=`Next lesson goes back to “${LV[u.lvl]}” for more practice.`}
     else if(acc>=85&&u.lvl<4)msg=`Great! 1 of 2 done. Get 85% again next lesson to move up to “${LV[u.lvl+1]}”.`;else if(acc>=85)msg=`Great! You are at the top level.`;else msg=`Dictation level stays at “${LV[u.lvl]}”. Get 85%+ in 2 lessons in a row to move up. (You can still go on.)`;save();
-    st.innerHTML=`<h3>Dictation score: <span class="pts">${acc}%</span></h3><p class="note">${msg}</p><p class="small muted">Next, you will see the script and listen to each sentence again.</p><div class="btnrow"><button class="btn ghost" id="again">Try again</button><button class="btn" data-next>Next</button></div>`;
-    $("#again").onclick=()=>{k=0;res.length=0;one()}};
+    st.innerHTML=`<h3>Dictation score: <span class="pts">${acc}%</span></h3><p class="note">${msg}</p>${gres!=null?`<p class="small">Whole story gap fill: <b>${gres}%</b></p>`:""}<p class="small muted">Next, you will see the script and listen to each sentence again.</p><div class="btnrow"><button class="btn ghost" id="again">Try again</button><button class="btn" data-next>Next</button></div>`;
+    $("#again").onclick=()=>{k=0;res.length=0;gres=null;one()}};
   const feedback=(text,hit,t,pct)=>{res.push(pct);const miss=t.filter((w,j)=>!hit[j]);const mv=miss.filter(w=>isVocab(w,rs)),mo=miss.filter(w=>!isVocab(w,rs));const cs=/gonna|wanna|gotta|kinda/i.test(text);
     $("#dr").innerHTML=`<div class="small"><b style="color:var(${pct===100?"--good":"--bad"})">${pct===100?"All words correct!":`Correct: ${pct}%`}</b></div>
       <div class="small"><b>Sentence:</b> ${esc(text)}<div class="muted">Thai: ${esc((e.lines.find(l=>l[1]===text)||[,,""])[2])}</div></div>
@@ -1590,7 +1590,23 @@ function stepDict(e,i,opt){const st=$("#stage");const rs=roots(i);const u=U();co
       ${cs?`<div class="note">Joined sounds here: gonna = going to, wanna = want to, gotta = got to, kinda = kind of</div>`:""}
       <div class="btnrow"><button class="btn" id="dn">${k<e.dict.length-1?"Next sentence":"See total"}</button></div>`;
     $("#dc").disabled=true;$("#dn").onclick=()=>{k++;one()}};
-  const one=()=>{if(k>=e.dict.length)return fin();const [who,text]=e.lines[e.dict[k]];const W=words(text);const END=(text.trim().match(/[.?!]$/)||["."])[0];
+  const gap=()=>{const L=e.lines,used=new Set(),pick=[];const cand=[];
+   L.forEach((l,li)=>{String(l[1]).split(/(\s+)/).forEach((w,wi)=>{const c=w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g,"").replace(/'s$/,"");const lw=c.toLowerCase();if(!c||(!/^\d/.test(c)&&c.length<3)||/^(the|and|but|you|your|that|this|with|have|was|were|are|for|not|just|what|can|our|she|his|her|they|them)$/.test(lw))return;
+    let sc=0;if(isVocab(lw,rs))sc+=3;if(/^\d/.test(c))sc+=2;if(wi>0&&/^[A-Z]/.test(c))sc+=1;if(c.length>=6)sc+=1;if(sc>0)cand.push({li,wi,w:c,lw,sc})})});
+   const per=Math.max(1,Math.ceil(8/Math.max(1,L.length)));const cnt={};cand.sort((x,y)=>y.sc-x.sc||x.li-y.li).forEach(c=>{if(pick.length>=8||used.has(c.lw)||(cnt[c.li]||0)>=per)return;used.add(c.lw);cnt[c.li]=(cnt[c.li]||0)+1;pick.push(c)});
+   if(pick.length<4)return fin();const key=c=>c.li+"_"+c.wi;const P=new Map(pick.map((c,n)=>[key(c),n]));let tok=0,checked=null;
+   const html=()=>L.map((l,li)=>`<div style="line-height:2.1"><b class="small muted">${esc(l[0])}:</b> ${String(l[1]).split(/(\s+)/).map((w,wi)=>{const n=P.get(li+"_"+wi);if(n==null)return esc(w);const c=pick[n];const pre=w.slice(0,w.indexOf(c.w)),post=w.slice(w.indexOf(c.w)+c.w.length);
+     const st2=checked?(checked[n]?"border-color:var(--good,#4caf50)":"border-color:var(--bad,#e53935)"):"";return `${esc(pre)}<input data-g="${n}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:${Math.max(4,c.w.length+1)}ch;font:inherit;padding:2px 6px;border-radius:8px;border:2px solid var(--line,#ddd);${st2}" ${checked?"disabled":""}>${checked&&!checked[n]?`<b class="small" style="color:var(--good,#2e7d32)"> ${esc(c.w)}</b>`:""}${esc(post)}`}).join("")}</div>`).join("");
+   const vals=pick.map(()=>"");
+   const play=()=>{stop();const my=++tok;const seq=j=>{if(my!==tok||j>=L.length)return;say(L[j][1],L[j][0],()=>seq(j+1))};seq(0)};
+   const d=()=>{st.innerHTML=`<span class="eyebrow">🎧 Whole story · fill in the blanks</span><p class="small muted">Listen to the whole story. It does not stop after each sentence. Fill in the missing words while you listen. Spelling must be correct, like in the exam. You can listen again.</p>
+    <div class="btnrow"><button class="btn" id="gp">▶ Play the whole story</button><button class="btn ghost" id="gs">⏹ Stop</button></div><div class="note" style="text-align:left">${html()}</div>
+    ${checked?`<p><b>${checked.filter(Boolean).length}/${pick.length}</b> correct. ${checked.every(Boolean)?"Perfect!":"Green words show the right spelling."}</p><div class="btnrow"><button class="btn" id="gn">Next →</button></div>`:`<div class="btnrow"><button class="btn" id="gc">Check</button></div>`}`;
+    st.querySelectorAll("[data-g]").forEach(x=>{x.value=vals[+x.dataset.g];x.oninput=()=>{vals[+x.dataset.g]=x.value}});
+    $("#gp").onclick=play;$("#gs").onclick=()=>{tok++;stop()};
+    const c=$("#gc");if(c)c.onclick=()=>{const nm=v=>String(v).toLowerCase().trim().replace(/[.,!?;:"]/g,"").replace(/[’]/g,"'");checked=pick.map((p2,n)=>nm(vals[n])===nm(p2.w));gres=Math.round(100*checked.filter(Boolean).length/pick.length);if(!checked.every(Boolean))wrBad();tok++;stop();d()};
+    const nb=$("#gn");if(nb)nb.onclick=()=>{tok++;stop();fin()}};d();setTimeout(play,300)};
+  const one=()=>{if(k>=e.dict.length)return (!opt&&gres==null)?gap():fin();const [who,text]=e.lines[e.dict[k]];const W=words(text);const END=(text.trim().match(/[.?!]$/)||["."])[0];
     const ENDH=`<span style="align-self:center;font-size:1.4rem;font-weight:700;color:var(--accent);padding:0 6px">${END}</span>`;
     const help=lvl===1?"Listen and tap the words in order. Watch out for words that sound the same. Tap a word again to remove it.":lvl===2?"Listen and choose words for the gaps. No spelling needed.":lvl===3?"Listen and type the missing words. You get the first letter.":"Listen and type the whole sentence. You can type numbers as digits.";
     st.innerHTML=`<div class="bar"><i style="width:${Math.round(100*k/e.dict.length)}%"></i></div><div class="btnrow"><span class="eyebrow">Sentence ${k+1}/${e.dict.length} · ${who}</span><span style="flex:1"></span>${k===0?`<select id="dlv" class="chip" aria-label="Dictation mode">${[1,2,3,4].map(n=>`<option value="${n}" ${n===lvl?"selected":""}>Mode: ${LV[n]}</option>`).join("")}</select>`:`<span class="chip">Mode: ${LV[lvl]}</span>`}</div>
@@ -2678,7 +2694,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=285;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=286;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
