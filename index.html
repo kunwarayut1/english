@@ -2219,7 +2219,7 @@ function huntList(){const u=U();
 const huntWords=h=>[...new Set(h.o.map(x=>x[0]))];
 function huntPick(h,st){const sc=w=>(st.h[w]||0)*3-(st.f[w]||0)+(st.f[w]?0:4)+Math.random()*3;const W=huntWords(h);return W.sort((a,b)=>sc(b)-sc(a)).slice(0,Math.min(HN,W.length))}
 function huntPage(k){const u=U(),h=HUNT[k],st=huntSt(u,h.id),O={};h.o.forEach(x=>{if(!O[x[0]])O[x[0]]=x});
-  const list=shuf(huntPick(h,st)),found=new Set(),hinted=new Set(),hl={};let miss=0,zoom=false;
+  const list=shuf(huntPick(h,st)),found=new Set(),hinted=new Set(),shown=new Set(),hl={};let miss=0,zoom=false;
   $("#app").innerHTML=`<button class="back" data-hunts>← All pictures</button><div><span class="eyebrow">Find it! 🔎 · ${esc(h.th)}</span><h2>${esc(h.t)}</h2></div>
   <section class="panel" style="gap:8px;padding:10px">
     <div class="small muted" id="hc"></div><div id="hl" style="display:flex;flex-wrap:wrap;gap:6px"></div>
@@ -2227,12 +2227,12 @@ function huntPage(k){const u=U(),h=HUNT[k],st=huntSt(u,h.id),O={};h.o.forEach(x=
   <div id="hw" style="overflow:auto;border-radius:14px;-webkit-overflow-scrolling:touch"><div id="hb" style="position:relative;width:100%;line-height:0"><img src="${h.img}" alt="" draggable="false" style="width:100%;max-width:none;display:block;user-select:none;-webkit-user-select:none"></div></div><div id="hd"></div>`;
   const hb=$("#hb"),hm=$("#hm");
   const box=(x,cls)=>{const d=document.createElement("div");d.className=cls;d.style.cssText=`position:absolute;left:${x[2]/10}%;top:${x[3]/10}%;width:${(x[4]-x[2])/10}%;height:${(x[5]-x[3])/10}%;border-radius:10px;pointer-events:none;line-height:1.2`;hb.appendChild(d);return d};
-  const draw=()=>{$("#hc").innerHTML=`Found <b>${found.size}/${list.length}</b>${miss?` · Missed taps: ${miss}`:""}`;
-    $("#hl").innerHTML=list.map(w=>found.has(w)?`<span class="chip" style="background:var(--good);color:#fff;border-color:transparent;font-size:.78rem;padding:2px 8px">✓ ${esc(w)} <span style="opacity:.9">· ${esc(O[w][1])}</span></span>`:`<button class="chip" data-hq="${esc(w)}" style="font-weight:700">${hl[w]?"💡".repeat(hl[w])+" ":""}${esc(w)}</button>`).join("");$("#hl").querySelectorAll("[data-hq]").forEach(b=>b.onclick=()=>hint(b.dataset.hq))};
+  const draw=()=>{$("#hc").innerHTML=`Found <b>${found.size-shown.size}/${list.length}</b>${miss?` · Missed taps: ${miss}`:""}`;
+    $("#hl").innerHTML=list.map(w=>shown.has(w)?`<span class="chip" style="background:#E08A1E;color:#fff;border-color:transparent;font-size:.78rem;padding:2px 8px">👀 ${esc(w)} <span style="opacity:.9">· ${esc(O[w][1])}</span></span>`:found.has(w)?`<span class="chip" style="background:var(--good);color:#fff;border-color:transparent;font-size:.78rem;padding:2px 8px">✓ ${esc(w)} <span style="opacity:.9">· ${esc(O[w][1])}</span></span>`:`<button class="chip" data-hq="${esc(w)}" style="font-weight:700">${hl[w]?"💡".repeat(hl[w])+" ":""}${esc(w)}</button>`).join("");$("#hl").querySelectorAll("[data-hq]").forEach(b=>b.onclick=()=>hint(b.dataset.hq))};
   const msg=(t)=>{hm.innerHTML=t;clearTimeout(msg.t);msg.t=setTimeout(()=>{hm.innerHTML=""},2600)};
   const finish=()=>{st.plays++;if(st.best==null||miss<st.best)st.best=miss;save();addPts(3,u);
-    const h1=Object.keys(hl).length,pen=miss+hinted.size*2+(h1-hinted.size)*.5,stars=pen===0?"⭐⭐⭐":pen<=3?"⭐⭐":"⭐";
-    $("#hd").innerHTML=`<section class="panel" style="text-align:center;margin-top:12px;gap:8px"><h2>${stars} All found!</h2><div>Missed taps: <b>${miss}</b> · Hints: <b>${h1}</b></div>${hinted.size?`<div class="small muted">Words with the place hint go to Review.</div>`:""}<div class="btnrow" style="justify-content:center"><button class="btn" id="hag">Play again</button><button class="btn ghost" data-hunts>All pictures</button></div></section>`;
+    const h1=Object.keys(hl).length,pen=miss+hinted.size*2+(h1-hinted.size)*.5+shown.size*3,stars=pen===0?"⭐⭐⭐":pen<=3?"⭐⭐":"⭐";
+    $("#hd").innerHTML=`<section class="panel" style="text-align:center;margin-top:12px;gap:8px"><h2>${stars} ${shown.size?"Done!":"All found!"}</h2><div>Found by you: <b>${list.length-shown.size}/${list.length}</b> · Missed taps: <b>${miss}</b> · Hints: <b>${h1}</b></div>${hinted.size?`<div class="small muted">Words with the place hint go to Review.</div>`:""}<div class="btnrow" style="justify-content:center"><button class="btn" id="hag">Play again</button><button class="btn ghost" data-hunts>All pictures</button></div></section>`;
     $("#hag").onclick=()=>{huntPage(k);scrollTo(0,0)};setTimeout(()=>$("#hd").scrollIntoView({behavior:"smooth",block:"center"}),300);try{confetti(innerWidth/2,innerHeight*.35,60)}catch(e){}};
   hb.addEventListener("click",ev=>{if(found.size===list.length)return;const r=hb.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width*1000,py=(ev.clientY-r.top)/r.height*1000;lastPt={x:ev.clientX,y:ev.clientY};
     const hit=(pad)=>h.o.filter(x=>px>=x[2]-pad&&px<=x[4]+pad&&py>=x[3]-pad&&py<=x[5]+pad).sort((a,b)=>(a[4]-a[2])*(a[5]-a[3])-(b[4]-b[2])*(b[5]-b[3]));
@@ -2243,11 +2243,12 @@ function huntPage(k){const u=U(),h=HUNT[k],st=huntSt(u,h.id),O={};h.o.forEach(x=
     const other=c.find(x=>!list.includes(x[0]));
     miss++;draw();try{fxWrong(hb)}catch(e){}hb.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:220});msg(other?`❌ That is the <b>${esc(other[0])}</b> (${esc(other[1])}). It's not on your list.`:"❌ Not there. Try again.")});
   const hint=w=>{if(found.has(w))return;const lv=hl[w]||0,hx=$("#hx");hx.hidden=false;hx.dataset.w=w;
-    if(lv>=2){hx.innerHTML=`💡 <b>${esc(w)}</b>: ${esc(HUNTC[w]||"")} ${huntWhere(h,w)}<div class="muted" style="margin-top:4px">No more hints. Look carefully!</div>`;return}
+    if(lv>=2){hl[w]=3;shown.add(w);found.add(w);save();h.o.filter(x=>x[0]===w).forEach(x=>{const d=document.createElement("div");d.style.cssText=`position:absolute;left:${x[2]/10}%;top:${x[3]/10}%;width:${(x[4]-x[2])/10}%;height:${(x[5]-x[3])/10}%;border:2px solid #E08A1E;border-radius:8px;pointer-events:none`;hb.appendChild(d)});
+      hx.innerHTML=`👀 Here is the <b>${esc(w)}</b> (${esc(O[w][1])}). It goes to Review.`;draw();(hb.querySelector("div:last-child")||hb).scrollIntoView({behavior:"smooth",block:"center"});if(found.size===list.length)finish();return}
     hl[w]=lv+1;
     if(hl[w]===2&&!hinted.has(w)){hinted.add(w);st.h[w]=(st.h[w]||0)+1;if(!u.srs[w])u.srs[w]={box:0,due:addDays(today(),1)};else srsGrade(w,false);save()}
-    hx.innerHTML=`💡 <b>${esc(w)}</b>: ${esc(HUNTC[w]||"Look carefully.")}${hl[w]>=2?` ${huntWhere(h,w)}`:`<div class="muted" style="margin-top:4px">Need more help? Tap 💡 Hint again.</div>`}`;draw()};
-  $("#hh").onclick=()=>{const L=list.filter(x=>!found.has(x));if(!L.length)return;const cur=$("#hx").dataset.w;const w=(cur&&L.includes(cur)&&(hl[cur]||0)<2)?cur:(L.find(x=>!hl[x])||L.find(x=>(hl[x]||0)<2)||L[0]);$("#hx").dataset.w=w;hint(w)};
+    hx.innerHTML=`💡 <b>${esc(w)}</b>: ${esc(HUNTC[w]||"Look carefully.")}${hl[w]>=2?` ${huntWhere(h,w)}`:`<div class="muted" style="margin-top:4px">Need more help? Tap 💡 Hint again.</div>`}${hl[w]===2?`<div class="muted" style="margin-top:4px">Still can't find it? Tap 💡 Hint again to see it.</div>`:""}`;draw()};
+  $("#hh").onclick=()=>{const L=list.filter(x=>!found.has(x));if(!L.length)return;const cur=$("#hx").dataset.w;const w=(cur&&L.includes(cur))?cur:(L.find(x=>!hl[x])||L.find(x=>(hl[x]||0)<2)||L[0]);$("#hx").dataset.w=w;hint(w)};
   $("#hz").onclick=()=>{zoom=!zoom;hb.style.width=zoom?"200%":"100%";$("#hz").textContent=zoom?"🔍 Zoom out":"🔍 Zoom"};
   draw()}
 /*WC*/function wcPool(u){return Object.keys(u.srs).filter(w=>VMAP[w]&&VMAP[w].v[1])}
@@ -2817,7 +2818,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=307;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=308;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
