@@ -1029,7 +1029,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const playBtn=(text,label,who)=>`<button class="play" data-say="${esc(text)}"${who?` data-who="${who}"`:""} aria-label="${esc(label||"Listen")}">${ICON}</button>`;
 function speedSeg(){return ""}
-function render(){setTimeout(()=>{try{bindSettings()}catch(e){}},0);stop();clearInterval(gameTimer);view.lib!=null?libPage(view.lib):view.test!=null?testPage(view.test):view.short?shortPage():view.ep===null?home():lesson()}
+function render(){setTimeout(()=>{try{bindSettings()}catch(e){}},0);stop();clearInterval(gameTimer);view.lib!=null?libPage(view.lib):view.test!=null?testPage(view.test):view.short?shortPage():view.wc?wcPage():view.ep===null?home():lesson()}
 const okMark=ok=>`<b class="okm ${ok?"ok":"no"}" style="color:var(${ok?"--good":"--bad"})">${ok?"Correct":"Not yet"}</b>`;
 
 /* ---------- home ---------- */
@@ -1042,6 +1042,7 @@ function home(){posMig();const u=U();const finN=EP.filter((_,i)=>u.fin[i]).lengt
     <button class="btn big" data-ep="${ni}" style="align-self:flex-start">${u.pos[ni]?"Continue":"Start"}</button>`:`<h2>All lessons done!</h2><p class="small muted">New lessons are coming soon.</p>`}
   </section>
 
+  ${wcPool(u).length>=10?`<section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Word check ⚡</span><div class="small muted">Do you still know your ${wcPool(u).length} words? 30 words, about 3 min.</div></div><button class="btn" data-wc>Check</button></section>`:""}
   ${mapHTML(u)}
 
 
@@ -2186,6 +2187,37 @@ function testPage(k){const T0=WTEST[k],u=U();u.tests=u.tests||{};let right=0,ans
   const bar=()=>{const n=Object.keys(pick).length,all=n===T0.q.length;st.querySelector("#tres").innerHTML=sent?"":`<div class="small muted" style="margin-bottom:6px">Answered ${n}/${T0.q.length}. You can change an answer or listen again before you send.</div><div class="btnrow"><button class="btn" id="tsend" ${all?"":"disabled"}>Send answers</button></div>`;const b=st.querySelector("#tsend");if(b)b.onclick=sub};
   bar();
   st.querySelectorAll("[data-tq]").forEach(q=>{const idx=+q.dataset.tq;q.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(sent)return;pick[idx]=+b.dataset.j;q.querySelectorAll(".opt").forEach(x=>{x.style.outline=x===b?"3px solid var(--accent)":""});bar()})})}
+
+/*WC*/function wcPool(u){return Object.keys(u.srs).filter(w=>VMAP[w]&&VMAP[w].v[1])}
+function wcOpts(v){const c=v[1],L=c.length;const pool=[...new Set(Object.values(VMAP).map(x=>x.v[1]).filter(t=>t&&t!==c&&!t.includes(c)&&!c.includes(t)))];
+  let near=shuf(pool.sort((a,b)=>Math.abs(a.length-L)-Math.abs(b.length-L)).slice(0,14)).slice(0,3);
+  if(!near.some(t=>t.length>=L)){const lg=shuf(pool.filter(t=>t.length>=L&&t.length<=L+8));if(lg.length)near[0]=lg[0]}
+  return shuf([c,...near])}
+function wcPage(){const u=U();u.wcd=u.wcd||{};let pool=wcPool(u);
+  if(pool.length&&pool.every(w=>u.wcd[w])){u.wcd={};save()}
+  const left=pool.filter(w=>!u.wcd[w]);const q=shuf(left).sort((a,b)=>((u.srs[a].last||"")<(u.srs[b].last||"")?-1:1)).slice(0,30);
+  q.sort(()=>Math.random()-.5);let n=0,right=0;const miss=[];
+  $("#app").innerHTML=`<button class="back" data-home>← Contents</button><div><span class="eyebrow">Word check ⚡</span><h2>Do you still know these words?</h2></div><div class="note small">Choose the Thai meaning. Be fast. Wrong or slow words go back to Review from tomorrow.</div><section class="panel" id="stage"></section>`;
+  const st=$("#stage");
+  if(!q.length){st.innerHTML=`<p>No words yet. Finish a lesson first.</p>`;return}
+  const end=()=>{const pct=Math.round(100*right/q.length),rem=wcPool(u).filter(w=>!u.wcd[w]).length;
+    st.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;text-align:center"><h2>${pct}%</h2><div>You knew <b>${right}/${q.length}</b> words.</div><div class="small muted">${rem?`${rem} words left to check.`:"You checked all your words! 🎉"}</div>
+    ${miss.length?`<div class="note small" style="text-align:left"><b>Back to Review:</b><div style="display:flex;flex-direction:column;gap:2px;margin-top:4px">${miss.map(w=>`<span><b>${esc(w)}</b> = ${esc(VMAP[w].v[1])}</span>`).join("")}</div></div>`:""}
+    <div class="btnrow" style="justify-content:center"><button class="btn" id="wcm">${rem?"30 more words":"Start again"}</button><button class="btn ghost" data-home>Back to Contents</button></div></div>`;
+    $("#wcm").onclick=()=>{wcPage();scrollTo(0,0)};if(pct>=80)try{confetti(innerWidth/2,innerHeight*.3,50)}catch(e){}};
+  const card=()=>{if(n>=q.length)return end();const w=q[n],v=VMAP[w].v,opts=wcOpts(v),t0=Date.now();let done=false;
+    st.innerHTML=`<div class="small muted" style="display:flex;justify-content:space-between"><span>${n+1}/${q.length}</span><span>✅ ${right}</span></div><div class="bar"><i id="wct" style="width:100%;transition:width 8s linear"></i></div>
+    <div class="btnrow" style="justify-content:center;flex-wrap:nowrap;padding:14px 0"><button class="play" id="wcp" aria-label="Listen">${ICON}</button><div style="font-size:1.6rem;font-weight:700">${esc(w)}</div></div>
+    <div class="opts">${opts.map((o,j)=>`<button class="opt" data-wo="${j}">${esc(o)}</button>`).join("")}</div><div id="wcf"></div>`;
+    $("#wcp").onclick=()=>sayOne(w);requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$("#wct");if(b)b.style.width="0%"}));
+    st.querySelectorAll("[data-wo]").forEach(b=>b.onclick=ev=>{if(done)return;done=true;const ok=opts[+b.dataset.wo]===v[1],slow=Date.now()-t0>8000,good=ok&&!slow;
+      u.wcd[w]=1;const bar=$("#wct");if(bar){bar.style.transition="none";bar.style.width=getComputedStyle(bar).width}
+      st.querySelectorAll("[data-wo]").forEach(x=>{x.disabled=true;if(opts[+x.dataset.wo]===v[1])x.classList.add("right")});if(!ok)b.classList.add("wrong");
+      if(good){right++;fxRight();save();setTimeout(()=>{n++;card()},650)}
+      else{try{fxWrong(b)}catch(e){}srsGrade(w,false);miss.push(w);
+        $("#wcf").innerHTML=`<div class="note small" style="margin-top:8px">${ok?"⏱️ <b>Correct, but slow.</b> It goes back to Review.":okMark(false)} <b>${esc(w)}</b> = ${esc(v[1])}${v[2]?`<div class="muted" style="margin-top:4px">${esc(v[2])}</div>`:""}</div><div class="btnrow" style="justify-content:center;margin-top:8px"><button class="btn" id="wcn">Next</button></div>`;
+        $("#wcn").onclick=()=>{n++;card()}}})};
+  card()}
 function shortPage(){const u=U();
   $("#app").innerHTML=`<button class="back" data-home>← Contents</button><div><span class="eyebrow">Short day · about 15 minutes</span><h2>Review, then one story</h2></div>${instrMini("First, review your old words. Then listen to one short story.")}<section class="panel" id="stage"></section><section class="panel" id="sd2"><h3>Then: one short story</h3><button class="btn" id="sdl" style="align-self:flex-start">Listen to a story</button></section>`;
   review();if(!srsDue(u).length)$("#stage").innerHTML=`<p>No words to review today. Go to the story below.</p>`;
@@ -2699,6 +2731,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   else if(d.next!=null&&view.short){const x=$("#sd2");x&&x.scrollIntoView({behavior:"smooth"})}
   else if(d.lib!=null){view={ep:null,step:0,lib:+d.lib};render();scrollTo(0,0)}
   else if(d.test!=null){view={ep:null,step:0,test:+d.test};render();scrollTo(0,0)}
+  else if(d.wc!=null){view={ep:null,step:0,wc:true};render();scrollTo(0,0)}
   else if(d.short!=null){view={ep:null,step:0,short:true};render();scrollTo(0,0)}
   else if(d.next!=null&&view.ep!=null&&view.step>=nSteps(view.ep)-1){const f=$("#finish");if(f)f.click()}
   else if(d.next!=null){const was=view.step;view.step=Math.min(was+1,nSteps(view.ep)-1);view.brk=false;render();scrollTo(0,0)}
@@ -2720,7 +2753,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=293;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=294;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
