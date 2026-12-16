@@ -2211,7 +2211,8 @@ function huntWhere(h,w){const T=h.o.filter(x=>x[0]===w).sort((a,b)=>(b[4]-b[2])*
   return `Look in the ${tc[1]<333?"top":tc[1]>666?"bottom":"middle"} ${tc[0]<333?"left":tc[0]>666?"right":"center"} part of the picture.`}
 
 function huntSt(u,id){u.hunt=u.hunt||{};return u.hunt[id]||(u.hunt[id]={f:{},h:{},plays:0,best:null})}
-function huntList(){const u=U();
+async function huntCache(){try{if(!navigator.onLine||!("caches" in window))return;const M=await mediaSet(),c=await caches.open(OFFC);for(const u of M.shared.filter(x=>/img\/hunt\/|audio\/HW/.test(x))){if(await c.match(u))continue;try{const r=await fetch(u);if(r.ok)await c.put(u,r)}catch(e){}}}catch(e){}}
+function huntList(){const u=U();setTimeout(huntCache,800);
   $("#app").innerHTML=`<button class="back" data-home>← Contents</button><div><span class="eyebrow">Find it! 🔎</span><h2>Find the things in the picture</h2></div><div class="note small">Read the words. Find each thing in the picture and tap it. Any order. No timer. Tap 🔊 to hear a word. Be careful: the picture has other things too. A wrong tap is a miss.</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px">${HUNT.map((h,k)=>{const st=huntSt(u,h.id),W=huntWords(h),n=W.filter(w=>st.f[w]).length;
     return `<button class="panel" data-hunt="${k}" style="padding:8px;gap:6px;text-align:left;cursor:pointer"><img src="${h.s}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"><b>${esc(h.t)}</b><span class="small muted">${esc(h.th)} · ${n}/${W.length} words</span></button>`}).join("")}</div>
@@ -2818,7 +2819,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=312;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=313;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
