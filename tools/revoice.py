@@ -19,7 +19,7 @@ def voice(w,avoid=None):
   if v==avoid:v=P[(P.index(v)+3)%len(P)] if v in P else P[0]
   return v
 ki=[int(os.environ.get('KI','0'))]
-TTSM=os.environ.get('TTS_MODEL','gemini-2.5-flash-preview-tts');VM=os.environ.get('VER_MODEL','gemini-3-flash-preview')
+TTSM=os.environ.get('TTS_MODEL','gemini-2.5-flash-preview-tts');VM=os.environ.get('VER_MODEL','gemini-3.1-flash-lite')
 def post(model,body,timeout=180):
   last=None
   for t in range(len(KEYS)*2):
@@ -40,12 +40,13 @@ def verify(f,segs,lines):
   parts.append({"text":f"Transcribe each of the {len(segs)} clips exactly. Return only a JSON array of {len(segs)} strings."})
   d=post(VM,{"contents":[{"parts":parts}],"generationConfig":{"responseMimeType":"application/json","temperature":0}},120)
   T=json.loads(d["candidates"][0]["content"]["parts"][0]["text"])
-  if len(T)!=len(lines):return False
+  if len(T)!=len(lines):print('   count',len(T),len(lines));return False
   dg=lambda L:any(any(c.isdigit() for c in x) for x in L)
   for l,t in zip(lines,T):
     a=norm(l);b=norm(t)
     if not a or not b:return False
-    if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:return False
+    if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:
+      print('   mismatch:',repr(l[:60]),'|',repr(t[:60]));return False
   return True
 STYLE={"Pd":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
 "P":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
@@ -61,6 +62,27 @@ def chunks(lines):
     cur.append((t,w))
   if cur:out.append(cur)
   return out
+def align(f,lines):
+  b=base64.b64encode(open(f,'rb').read()).decode() if f.endswith('.mp3') else None
+  sh('ffmpeg','-y','-loglevel','error','-i',f,'-b:a','48k','/tmp/rv_al.mp3');b=base64.b64encode(open('/tmp/rv_al.mp3','rb').read()).decode()
+  L="\n".join(f"{i+1}. {t}" for i,t in enumerate(lines))
+  d=post(VM,{"contents":[{"parts":[{"inlineData":{"mimeType":"audio/mp3","data":b}},{"text":f"This audio contains these {len(lines)} lines spoken in order:\n{L}\nFor each line give the time in seconds (2 decimals) when its FIRST word starts. Return only a JSON array of {len(lines)} numbers."}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0}},120)
+  return [float(x) for x in json.loads(d["candidates"][0]["content"]["parts"][0]["text"])]
+def pick_cuts(G,ch,D):
+  n=len(ch);tot=sum(ch);cum=0;exp=[]
+  for c in ch[:-1]:cum+=c;exp.append(cum/tot*D)
+  C=[((a+b)/2,b-a) for a,b in G];m=len(C);INF=1e18
+  cost=lambda i,j:((C[j][0]-exp[i])/D*n)**2*1.0-1.6*min(C[j][1],1.3)
+  dp=[[INF]*m for _ in range(n-1)];bk=[[-1]*m for _ in range(n-1)]
+  for j in range(m):dp[0][j]=cost(0,j)
+  for i in range(1,n-1):
+    best=INF;bj=-1
+    for j in range(m):
+      if j>0 and dp[i-1][j-1]<best:best=dp[i-1][j-1];bj=j-1
+      if bj>=0:dp[i][j]=best+cost(i,j);bk[i][j]=bj
+  j=min(range(m),key=lambda j:dp[n-2][j]);out=[]
+  for i in range(n-2,-1,-1):out.append(C[j][0]);j=bk[i][j]
+  return out[::-1]
 def gen_chunk(ch,style,tag):
   ws=[];[ws.append(w) for _,w in ch if w not in ws]
   name=lambda w:"Narrator" if w=="_n" else w
@@ -81,7 +103,19 @@ def gen_chunk(ch,style,tag):
       o=sh("ffmpeg","-i",f,"-af","silencedetect=noise=-38dB:d=0.12","-f","null","-").stderr
       G=[g for g in zip(map(float,re.findall(r"silence_start: ([\d.]+)",o)),map(float,re.findall(r"silence_end: ([\d.]+)",o))) if g[0]>0.05 and g[1]<D-0.05]
       if len(G)<n-1:print('  few gaps');continue
-      big=sorted(sorted(G,key=lambda g:g[1]-g[0])[-(n-1):]);cuts=[0]+[(a+b)/2 for a,b in big]+[D]
+      try:anc=align(f,[t for t,_ in ch])
+      except Exception as e:print('  align err',e);anc=None
+      if anc and len(anc)==n:
+        cuts=[0];ok=True
+        for i in range(1,n):
+          cand=[g for g in G if (g[0]+g[1])/2>cuts[-1]+0.2]
+          if not cand:ok=False;break
+          g=min(cand,key=lambda g:abs(g[1]-anc[i]));
+          if abs(g[1]-anc[i])>0.9:ok=False;break
+          cuts.append((g[0]+g[1])/2)
+        if not ok:print('  anchor miss');continue
+        cuts.append(D)
+      else:cuts=[0]+pick_cuts(G,[len(t) for t,_ in ch],D)+[D]
       segs=[[cuts[i],cuts[i+1]-cuts[i]] for i in range(n)]
       tot=sum(len(t) for t,_ in ch)
       if not all(0.35<(s[1]/D)/(len(t)/tot)<2.8 for s,(t,_) in zip(segs,ch)):print('  ratio');continue
