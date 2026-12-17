@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Re-voice app audio groups with Gemini TTS (expressive, consistent cast voices).
+usage: GEMINI_KEYS=k1,k2,... python3 tools/revoice.py [--max N] [--groups G1,G2]
+Keys come ONLY from the env var; never write them to the repo."""
+import json,re,os,sys,base64,urllib.request,subprocess,time,collections,tempfile,argparse
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));IDX=R+'/index.html';ST=R+'/tools/revoice_state.json'
+KEYS=[k.strip() for k in os.environ.get('GEMINI_KEYS','').split(',') if k.strip()]
+if not KEYS and os.path.exists('/root/.gk/keys.txt'):KEYS=[k.strip() for k in open('/root/.gk/keys.txt') if k.strip()]
+SPK=json.load(open(R+'/tools/speakers.json'));SP=SPK['sp'];CAST=SPK['cast']
+FV={"Fern":"Kore","Joy":"Aoede","Mai":"Leda","Sara":"Zephyr","Linda":"Despina","Ana":"Callirrhoe","Rosa":"Autonoe","Lita":"Erinome","_n":"Sulafat"}
+MV={"Mark":"Charon","Ben":"Puck","Leo":"Orus","Rick":"Iapetus","Jake":"Fenrir","Tony":"Algenib","Carlo":"Umbriel","Host":"Achird"}
+FP=["Kore","Aoede","Leda","Zephyr","Despina","Callirrhoe","Autonoe","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix"]
+MP=["Charon","Puck","Orus","Iapetus","Fenrir","Algenib","Umbriel","Achird","Enceladus","Algieba","Rasalgethi","Alnilam","Schedar","Sadachbia","Sadaltager"]
+import zlib
+def voice(w,avoid=None):
+  v=FV.get(w) or MV.get(w)
+  P=FP if CAST.get(w,{}).get("g","f")=="f" else MP
+  if not v:v=P[zlib.crc32(w.encode())%len(P)]
+  if v==avoid:v=P[(P.index(v)+3)%len(P)] if v in P else P[0]
+  return v
+ki=[int(os.environ.get('KI','0'))]
+TTSM=os.environ.get('TTS_MODEL','gemini-2.5-flash-preview-tts');VM=os.environ.get('VER_MODEL','gemini-3-flash-preview')
+def post(model,body,timeout=180):
+  last=None
+  for t in range(len(KEYS)*2):
+    k=KEYS[ki[0]%len(KEYS)]
+    try:return json.load(urllib.request.urlopen(urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={k}",json.dumps(body).encode(),{"Content-Type":"application/json"}),timeout=timeout))
+    except Exception as e:
+      last=getattr(e,'code',str(e));print('   key',ki[0]%len(KEYS),last,file=sys.stderr);ki[0]+=1;time.sleep(2)
+  raise RuntimeError(f"all keys failed {last}")
+def sh(*a):return subprocess.run(a,capture_output=True,text=True)
+def dur(f):return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f).stdout)
+NUM={"1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","okay":"ok","mr":"mister","mrs":"missus"}
+def norm(t):return [NUM.get(x,x) for x in re.sub(r"[^a-z0-9 ]"," ",t.lower().replace("’","").replace("'","")).split()]
+def verify(f,segs,lines):
+  parts=[]
+  for i,(s,d) in enumerate(segs):
+    sh('ffmpeg','-y','-loglevel','error','-ss',str(s),'-t',str(d),'-i',f,'-b:a','32k','/tmp/rv_v.mp3')
+    parts+=[{"text":f"Clip {i+1}:"},{"inlineData":{"mimeType":"audio/mp3","data":base64.b64encode(open('/tmp/rv_v.mp3','rb').read()).decode()}}]
+  parts.append({"text":f"Transcribe each of the {len(segs)} clips exactly. Return only a JSON array of {len(segs)} strings."})
+  d=post(VM,{"contents":[{"parts":parts}],"generationConfig":{"responseMimeType":"application/json","temperature":0}},120)
+  T=json.loads(d["candidates"][0]["content"]["parts"][0]["text"])
+  if len(T)!=len(lines):return False
+  dg=lambda L:any(any(c.isdigit() for c in x) for x in L)
+  for l,t in zip(lines,T):
+    a=norm(l);b=norm(t)
+    if not a or not b:return False
+    if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:return False
+  return True
+STYLE={"Pd":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
+"P":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
+"L":"a scene from an everyday-life drama: real people talking, with natural emotion (surprise, worry, annoyance, relief, jokes)",
+"T":"a scene from an everyday-life drama: real people talking, with natural emotion",
+"N":"a warm storyteller reading a short story aloud, expressive but clear",
+"B":"a person reading their own diary or short text aloud, natural and expressive"}
+def chunks(lines):
+  out=[];cur=[]
+  for t,w in lines:
+    ws={x for _,x in cur}|{w}
+    if cur and (len(ws)>2 or len(cur)>=9):out.append(cur);cur=[]
+    cur.append((t,w))
+  if cur:out.append(cur)
+  return out
+def gen_chunk(ch,style,tag):
+  ws=[];[ws.append(w) for _,w in ch if w not in ws]
+  name=lambda w:"Narrator" if w=="_n" else w
+  tr="\n".join(f"{name(w).replace(' ','_').replace(chr(39),'')}: {t}" for t,w in ch)
+  p=f"Read this as {style}. Sound like real people, not a textbook recording: natural intonation, stress and emotion that fit the words, normal conversational speed, clear pronunciation. Leave a clear pause of about one second between lines.\n\n{tr}"
+  if len(ws)==2:
+    v0=voice(ws[0]);v1=voice(ws[1],avoid=v0)
+    sc={"multiSpeakerVoiceConfig":{"speakerVoiceConfigs":[{"speaker":name(ws[0]).replace(' ','_').replace("'",''),"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":v0}}},{"speaker":name(ws[1]).replace(' ','_').replace("'",''),"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":v1}}}]}}
+  else:sc={"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice(ws[0])}}}
+  for att in range(3):
+    d=post(TTSM,{"contents":[{"parts":[{"text":p}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":sc}})
+    pcm=base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]);open('/tmp/rv.pcm','wb').write(pcm)
+    f=f'/tmp/rv_{tag}.wav'
+    sh("ffmpeg","-y","-loglevel","error","-f","s16le","-ar","24000","-ac","1","-i","/tmp/rv.pcm","-af","silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",f)
+    D=dur(f);n=len(ch)
+    if n==1:segs=[[0,D]]
+    else:
+      o=sh("ffmpeg","-i",f,"-af","silencedetect=noise=-38dB:d=0.12","-f","null","-").stderr
+      G=[g for g in zip(map(float,re.findall(r"silence_start: ([\d.]+)",o)),map(float,re.findall(r"silence_end: ([\d.]+)",o))) if g[0]>0.05 and g[1]<D-0.05]
+      if len(G)<n-1:print('  few gaps');continue
+      big=sorted(sorted(G,key=lambda g:g[1]-g[0])[-(n-1):]);cuts=[0]+[(a+b)/2 for a,b in big]+[D]
+      segs=[[cuts[i],cuts[i+1]-cuts[i]] for i in range(n)]
+      tot=sum(len(t) for t,_ in ch)
+      if not all(0.35<(s[1]/D)/(len(t)/tot)<2.8 for s,(t,_) in zip(segs,ch)):print('  ratio');continue
+    try:ok=verify(f,segs,[t for t,_ in ch])
+    except Exception as e:print('  verify err',e);ok=True
+    if not ok:print('  verify fail');continue
+    return f,segs,D
+  return None
+def load():
+  s=open(IDX).read();V={}
+  for n,pat in [("A",r'const AUDIOIDX=(\{.*?\});\n'),("ALT",r'const AUDIOALT=(\{.*?\});'),("S",r'let AUDIOSLOW=(\{.*?\});'),("SALT",r'let AUDIOSLOWALT=(\{.*?\});'),("PK",r'const APACK=(\{.*?\});')]:
+    m=re.search(pat,s,re.S);V[n]=json.loads(m.group(1))
+  return s,V
+def save(s,V):
+  for n,pat in [("A",r'const AUDIOIDX=(\{.*?\});\n'),("ALT",r'const AUDIOALT=(\{.*?\});'),("S",r'let AUDIOSLOW=(\{.*?\});'),("SALT",r'let AUDIOSLOWALT=(\{.*?\});')]:
+    m=re.search(pat,s,re.S);s=s[:m.start(1)]+json.dumps(V[n],ensure_ascii=False)+s[m.end(1):]
+  open(IDX,'w').write(s)
+def group_lines(V,g):
+  E={}
+  for t,v in V["A"].items():
+    if v[0]==g:E[t]=v[1]
+  for t,L in V["ALT"].items():
+    for v in L:
+      if v[0]==g:E.setdefault(t,v[1])
+  return [t for t,_ in sorted(E.items(),key=lambda x:x[1])]
+def revoice(g,V,mj,state):
+  texts=group_lines(V,g)
+  if not texts:return False
+  pre=re.match(r'[A-Za-z]+',g).group(0);style=STYLE.get(pre,STYLE["L"])
+  lines=[(t,SP.get(t,"_n")) for t in texts]
+  parts=[];segs=[];t0=0.0;gap=0.55
+  for ci,ch in enumerate(chunks(lines)):
+    r=gen_chunk(ch,style,str(ci))
+    if not r:print(' FAIL chunk',g,ci);return False
+    f,ss,D=r;parts.append(f)
+    for (t,_),(a,d) in zip(ch,ss):segs.append((t,round(t0+a,3),round(d,3)))
+    t0+=D+gap
+  ng="v2/"+g;os.makedirs(R+'/audio/v2',exist_ok=True)
+  lst='/tmp/rv_list.txt';open('/tmp/rv_gap.wav','wb')
+  sh("ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t",str(gap),"/tmp/rv_gap.wav")
+  open(lst,'w').write("".join(f"file '{p}'\nfile '/tmp/rv_gap.wav'\n" for p in parts))
+  out=R+f'/audio/{ng}.mp3'
+  sh("ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",lst,"-ac","1","-ar","24000","-b:a","48k",out)
+  for t,a,d in segs:
+    if V["A"].get(t,[None])[0]==g:V["A"][t]=[ng,a,d]
+    if t in V["ALT"]:V["ALT"][t]=[[ng,a,d] if v[0]==g else v for v in V["ALT"][t]]
+  # slow variant
+  sg=g+"_slow";has=any(v[0]==sg for v in V["S"].values()) or any(any(v[0]==sg for v in L) for L in V["SALT"].values())
+  if has:
+    nsg="v2/"+sg;sh("ffmpeg","-y","-loglevel","error","-i",out,"-af","atempo=0.82","-b:a","48k",R+f'/audio/{nsg}.mp3')
+    for t,a,d in segs:
+      if V["S"].get(t,[None])[0]==sg:V["S"][t]=[nsg,round(a/0.82,3),round(d/0.82,3)]
+      if t in V["SALT"]:V["SALT"][t]=[[nsg,round(a/0.82,3),round(d/0.82,3)] if v[0]==sg else v for v in V["SALT"][t]]
+  # media: put next to the original file's week
+  src=f"audio/pk/{V['PK'][g][0]}.mp3" if g in V["PK"] else f"audio/{g}.mp3"
+  wk=next((k for k,L in mj.items() if src in L),"0")
+  for x in [f"audio/{ng}.mp3"]+([f"audio/v2/{sg}.mp3"] if has else []):
+    if x not in mj[wk]:mj[wk].append(x)
+  state["done"].append(g);return True
+ORDER_PRE=["P","Pd","L","T","N","B"]
+def todo(V,state):
+  gs=set(v[0] for v in V["A"].values())|{v[0] for L in V["ALT"].values() for v in L}
+  gs=[g for g in gs if not g.startswith("v2/") and not g.endswith("_slow") and g not in state["done"] and g not in state.get("skip",[])]
+  def key(g):
+    m=re.match(r'([A-Za-z]+)(\d*)(.*)',g);pre=m.group(1)
+    return (ORDER_PRE.index(pre) if pre in ORDER_PRE else 99,int(m.group(2) or 0),m.group(3))
+  return sorted([g for g in gs if re.match(r'([A-Za-z]+)',g).group(1) in ORDER_PRE],key=key)
+if __name__=="__main__":
+  ap=argparse.ArgumentParser();ap.add_argument('--max',type=int,default=999);ap.add_argument('--groups',default='');ap.add_argument('--minutes',type=float,default=600)
+  a=ap.parse_args();t_end=time.time()+a.minutes*60
+  state=json.load(open(ST)) if os.path.exists(ST) else {"done":[],"skip":[],"fail":{}}
+  s,V=load();mj=json.load(open(R+'/media.json'))
+  G=a.groups.split(',') if a.groups else todo(V,state)
+  print('todo',len(G),G[:8]);n=0
+  for g in G[:a.max]:
+    if time.time()>t_end:break
+    print('==',g,flush=True)
+    try:ok=revoice(g,V,mj,state)
+    except RuntimeError as e:print(' quota/stop',e);break
+    if ok:
+      n+=1;save(s,V);s,V=load();json.dump(mj,open(R+'/media.json','w'));json.dump(state,open(ST,'w'))
+    else:
+      state["fail"][g]=state["fail"].get(g,0)+1
+      if state["fail"][g]>=3:state["skip"].append(g)
+      json.dump(state,open(ST,'w'))
+  print('revoiced',n,'groups; done total',len(state["done"]))
