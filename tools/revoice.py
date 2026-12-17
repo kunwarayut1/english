@@ -31,7 +31,10 @@ def post(model,body,timeout=180):
 def sh(*a):return subprocess.run(a,capture_output=True,text=True)
 def dur(f):return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f).stdout)
 NUM={"1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","okay":"ok","mr":"mister","mrs":"missus"}
-def norm(t):return [NUM.get(x,x) for x in re.sub(r"[^a-z0-9 ]"," ",t.lower().replace("’","").replace("'","")).split()]
+import unicodedata
+def norm(t):
+  t="".join(c for c in unicodedata.normalize("NFKD",t) if not unicodedata.combining(c))
+  return [NUM.get(x,x) for x in re.sub(r"[^a-z0-9 ]"," ",t.lower().replace("’","").replace("'","")).split()]
 def verify(f,segs,lines):
   parts=[]
   for i,(s,d) in enumerate(segs):
