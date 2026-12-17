@@ -144,7 +144,7 @@ def group_lines(V,g):
 def revoice(g,V,mj,state):
   texts=group_lines(V,g)
   if not texts:return False
-  pre=re.match(r'[A-Za-z]+',g).group(0);style=STYLE.get(pre,STYLE["L"])
+  pre=re.match(r'[A-Za-z]+',g).group(0);style=STYLE.get(pre,"a friendly English teacher and real people reading words, example sentences and short lines for learners: natural, warm, clear, with the right emotion for each sentence")
   lines=[(t,SP.get(t,"_n")) for t in texts]
   parts=[];segs=[];t0=0.0;gap=0.55
   for ci,ch in enumerate(chunks(lines)):
@@ -176,7 +176,22 @@ def revoice(g,V,mj,state):
     if x not in mj[wk]:mj[wk].append(x)
   state["done"].append(g);return True
 ORDER_PRE=["P","Pd","L","T","N","B"]
+SKIPPRE=("F","I","HW","X","XQ","LSI","FT","MD")
 def todo(V,state):
+  LG=R+'/tools/lesson_groups.json'
+  if os.path.exists(LG):
+    LGd=json.load(open(LG));start=int(os.environ.get('START_LESSON','23'))
+    order=[i for i in range(start,len(LGd))]+[i for i in range(start-1,-1,-1)]
+    seen=[];bad=set(state["done"])|set(state.get("skip",[]))
+    for i in order:
+      for g in LGd[i]["core"]+LGd[i]["g"]:
+        pre=re.match(r'[A-Za-z]+',g).group(0)
+        if g not in LGd[i]["core"] and pre in ("Pd","P","Q") and not re.fullmatch(r'(Pd|Q)%d'%i,g):continue
+        if g in seen or g in bad or g.startswith("v2/") or g.endswith("_slow") or pre in SKIPPRE:continue
+        seen.append(g)
+    return seen
+  return todo_old(V,state)
+def todo_old(V,state):
   gs=set(v[0] for v in V["A"].values())|{v[0] for L in V["ALT"].values() for v in L}
   gs=[g for g in gs if not g.startswith("v2/") and not g.endswith("_slow") and g not in state["done"] and g not in state.get("skip",[])]
   def key(g):
