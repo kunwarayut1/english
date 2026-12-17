@@ -97,7 +97,9 @@ def gen_chunk(ch,style,tag):
   else:sc={"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice(ws[0])}}}
   for att in range(3):
     d=post(TTSM,{"contents":[{"parts":[{"text":p}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":sc}})
-    pcm=base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]);open('/tmp/rv.pcm','wb').write(pcm)
+    try:pcm=base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+    except (KeyError,IndexError):print('  no audio in reply');continue
+    open('/tmp/rv.pcm','wb').write(pcm)
     f=f'/tmp/rv_{tag}.wav'
     sh("ffmpeg","-y","-loglevel","error","-f","s16le","-ar","24000","-ac","1","-i","/tmp/rv.pcm","-af","silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",f)
     D=dur(f);n=len(ch)
