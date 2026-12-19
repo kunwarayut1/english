@@ -2809,7 +2809,7 @@ function stepLis(e,i){const st=$("#stage"),nx=document.querySelector("[data-next
   d()};
  draw()}
 /*LISEND*/
-/*FQF*/function fqKnown(u){u.fqk=u.fqk||{};return u.fqk}
+/*FQF*/function fqKnown(u){if(!u.fqv2){u.fqk={};u.fqu={};u.fqt={b:0};u.fqv2=1;try{save()}catch(e){}}u.fqk=u.fqk||{};return u.fqk}
 function fqQueue(u,n,skip){const K=fqKnown(u),S=u.srs||{},sk=new Set(skip||[]),as=new Set(Object.values(u.fqm||{}).flat());const out=[];for(const x of FQ){if(out.length>=n)break;const w=x[0];if(K[w]||S[w]||sk.has(w)||as.has(w))continue;out.push(w)}return out}
 const FQM={};FQ.forEach(x=>FQM[x[0]]=x);
 function fqCache(ws){try{const gs=new Set();ws.forEach(w=>{const a=AUDIOIDX[w];if(a)gs.add(a[0]);const e=FQM[w]&&AUDIOIDX[FQM[w][2]];if(e)gs.add(e[0])});gs.forEach(g=>{try{loadGroup(g)}catch(_){}});caches.open(OFFC).then(c=>gs.forEach(g=>{const url=grpURL(g);c.match(url).then(m=>{if(!m)fetch(url).then(r=>{if(r.ok)c.put(url,r)}).catch(()=>{})})}))}catch(e){}}
@@ -2859,12 +2859,12 @@ function fqtPage(){const u=U();u.fqt=u.fqt||{b:0};const K=fqKnown(u);u.fqu=u.fqu
   <div class="small muted" style="text-align:center">Known so far: ${est()} · You can stop any time. It saves.</div>`;
   const done=(known)=>{T0.q.shift();T0.n++;if(known){T0.kn++;K[w]=1}else{u.fqu[w]=1;delete K[w]}save();run()};
   $("#tn").onclick=()=>done(false);
-  $("#ty").onclick=()=>{if(Math.random()<0.34){const v=[w,x[1],x[2]],opts=wcOpts(v);
+  $("#ty").onclick=()=>{if(true){const v=[w,x[1],x[2]],opts=wcOpts(v);
     app.querySelector(".panel").innerHTML=`<b style="font-size:1.5rem">${esc(w)}</b><div class="small muted" style="margin:6px 0">Quick check: what does it mean?</div><div class="opts" style="width:100%">${opts.map(o=>`<button class="opt" data-to="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
     app.querySelector(".btnrow").remove();
     app.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{const ok=b.dataset.to===x[1];app.querySelectorAll("[data-to]").forEach(c=>{c.disabled=true;if(c.dataset.to===x[1])c.classList.add("right")});if(!ok)b.classList.add("wrong");setTimeout(()=>done(ok),ok?400:1300)})}
    else done(true)}};
- if(!T0.started){app.innerHTML=`<button class="back" data-home>← Contents</button><span class="eyebrow">Word test 🎯</span><h2>Which common words do you know?</h2><div class="panel"><div>You will see the ${FQ.length} most common words from movies and podcasts (not in the lessons). Tap <b>I know it</b> only if you know the meaning. Sometimes the app will check you.</div><div class="small muted" style="margin-top:6px">If you know almost all words in a part, it skips the rest of that part. About 10–15 minutes. Your lessons will then teach only the words you don't know.</div></div><div class="btnrow"><button class="btn" id="tgo">Start</button></div>`;$("#tgo").onclick=()=>{T0.started=1;save();run()};return}
+ if(!T0.started){app.innerHTML=`<button class="back" data-home>← Contents</button><span class="eyebrow">Word test 🎯</span><h2>Which common words do you know?</h2><div class="panel"><div>You will see the ${FQ.length} most common words from movies and podcasts (not in the lessons). Tap <b>I know it</b>, then choose the right meaning. A word counts as known only if you choose correctly.</div><div class="small muted" style="margin-top:6px">If you know almost all words in a part, it skips the rest of that part. About 10–15 minutes. Your lessons will then teach only the words you don't know.</div></div><div class="btnrow"><button class="btn" id="tgo">Start</button></div>`;$("#tgo").onclick=()=>{T0.started=1;save();run()};return}
  run()}
 /*FQFEND*/
 /*STF*/function stDone(u){u.st=u.st||{};return u.st}
@@ -2958,7 +2958,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=353;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=354;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
