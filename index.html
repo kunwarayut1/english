@@ -2267,14 +2267,14 @@ function wcOpts(v){const c=v[1],L=c.length;const pool=[...new Set(Object.values(
   return shuf([c,...near])}
 function wcPage(){const u=U();u.wcd=u.wcd||{};let pool=wcPool(u);
   if(pool.length&&pool.every(w=>u.wcd[w])){u.wcd={};save()}
-  const left=pool.filter(w=>!u.wcd[w]);const q=shuf(left).sort((a,b)=>((u.srs[a].last||"")<(u.srs[b].last||"")?-1:1)).slice(0,30);
+  const left=pool.filter(w=>!u.wcd[w]);const FD=fqDue(u,6),FC=new Set(FD);const q=shuf(left).sort((a,b)=>((u.srs[a].last||"")<(u.srs[b].last||"")?-1:1)).slice(0,30-FD.length).concat(FD);
   q.sort(()=>Math.random()-.5);let n=0,right=0;const miss=[];
   $("#app").innerHTML=`<button class="back" data-home>← Contents</button><div><span class="eyebrow">Word check ⚡</span><h2>Do you still know these words?</h2></div><div class="note small">Choose the Thai meaning. Be fast. Wrong or slow words go back to Review from tomorrow.</div><section class="panel" id="stage"></section>`;
   const st=$("#stage");
   if(!q.length){st.innerHTML=`<p>No words yet. Finish a lesson first.</p>`;return}
   const end=()=>{const pct=Math.round(100*right/q.length),rem=wcPool(u).filter(w=>!u.wcd[w]).length;
     st.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;text-align:center"><h2>${pct}%</h2><div>You knew <b>${right}/${q.length}</b> words.</div><div class="small muted">${rem?`${rem} words left to check.`:"You checked all your words! 🎉"}</div>
-    ${miss.length?`<div class="note small" style="text-align:left"><b>Back to Review:</b><div style="display:flex;flex-direction:column;gap:2px;margin-top:4px">${miss.map(w=>`<span><b>${esc(w)}</b> = ${esc(VMAP[w].v[1])}</span>`).join("")}</div></div>`:""}
+    ${miss.length?`<div class="note small" style="text-align:left"><b>Practice again:</b><div style="display:flex;flex-direction:column;gap:2px;margin-top:4px">${miss.map(w=>`<span><b>${esc(w)}</b> = ${esc(VMAP[w].v[1])}</span>`).join("")}</div></div>`:""}
     <div class="btnrow" style="justify-content:center"><button class="btn" id="wcm">${rem?"30 more words":"Start again"}</button><button class="btn ghost" data-home>Back to Contents</button></div></div>`;
     $("#wcm").onclick=()=>{wcPage();scrollTo(0,0)};if(pct>=80)try{confetti(innerWidth/2,innerHeight*.3,50)}catch(e){}};
   const card=()=>{if(n>=q.length)return end();const w=q[n],v=VMAP[w].v,opts=wcOpts(v),t0=Date.now();let done=false;
@@ -2283,11 +2283,11 @@ function wcPage(){const u=U();u.wcd=u.wcd||{};let pool=wcPool(u);
     <div class="opts">${opts.map((o,j)=>`<button class="opt" data-wo="${j}">${esc(o)}</button>`).join("")}</div><div id="wcf"></div>`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$("#wct");if(b)b.style.width="0%"}));
     st.querySelectorAll("[data-wo]").forEach(b=>b.onclick=ev=>{if(done)return;done=true;const ok=opts[+b.dataset.wo]===v[1],slow=Date.now()-t0>8000,good=ok&&!slow;
-      u.wcd[w]=1;const bar=$("#wct");if(bar){bar.style.transition="none";bar.style.width=getComputedStyle(bar).width}
+      if(FC.has(w)){const K=fqKnown(u);if(good){const i=Math.min(Math.round(((K[w]&&K[w].i)||7)*2.5),120);K[w]={d:today(),i}}else{delete K[w];u.fqu=u.fqu||{};u.fqu[w]=1}}else u.wcd[w]=1;const bar=$("#wct");if(bar){bar.style.transition="none";bar.style.width=getComputedStyle(bar).width}
       st.querySelectorAll("[data-wo]").forEach(x=>{x.disabled=true;if(opts[+x.dataset.wo]===v[1])x.classList.add("right")});if(!ok)b.classList.add("wrong");
       if(good){right++;fxRight();save();setTimeout(()=>{n++;card()},650)}
-      else{try{fxWrong(b)}catch(e){}srsGrade(w,false);miss.push(w);
-        $("#wcf").innerHTML=`<div class="note small" style="margin-top:8px">${ok?"⏱️ <b>Correct, but slow.</b> It goes back to Review.":okMark(false)} <b>${esc(w)}</b> = ${esc(v[1])}${v[2]?`<div class="muted" style="margin-top:4px">${esc(v[2])}</div>`:""}</div><div class="btnrow" style="justify-content:center;margin-top:8px"><button class="btn" id="wcn">Next</button></div>`;
+      else{try{fxWrong(b)}catch(e){}if(!FC.has(w))srsGrade(w,false);miss.push(w);
+        $("#wcf").innerHTML=`<div class="note small" style="margin-top:8px">${ok?(FC.has(w)?"⏱️ <b>Correct, but slow.</b> It will come back in your lessons.":"⏱️ <b>Correct, but slow.</b> It goes back to Review."):okMark(false)} <b>${esc(w)}</b> = ${esc(v[1])}${v[2]?`<div class="muted" style="margin-top:4px">${esc(v[2])}</div>`:""}</div><div class="btnrow" style="justify-content:center;margin-top:8px"><button class="btn" id="wcn">Next</button></div>`;
         $("#wcn").onclick=()=>{n++;card()}}})};
   card()}
 function shortPage(){const u=U();
@@ -2809,7 +2809,8 @@ function stepLis(e,i){const st=$("#stage"),nx=document.querySelector("[data-next
   d()};
  draw()}
 /*LISEND*/
-/*FQF*/function fqKnown(u){if(!u.fqv2){u.fqk={};u.fqu={};u.fqt={b:0};u.fqv2=1;try{save()}catch(e){}}u.fqk=u.fqk||{};return u.fqk}
+/*FQF*/function fqDue(u,n){const K=fqKnown(u),t=today();return shuf(Object.keys(K).filter(w=>FQM[w]&&VMAP[w]&&!(u.srs||{})[w]&&addDays((K[w]&&K[w].d)||"2026-12-20",(K[w]&&K[w].i)||7)<=t)).slice(0,n)}
+function fqKnown(u){if(!u.fqv2){u.fqk={};u.fqu={};u.fqt={b:0};u.fqv2=1;try{save()}catch(e){}}u.fqk=u.fqk||{};return u.fqk}
 function fqQueue(u,n,skip){const K=fqKnown(u),S=u.srs||{},sk=new Set(skip||[]),as=new Set(Object.values(u.fqm||{}).flat());const out=[];for(const x of FQ){if(out.length>=n)break;const w=x[0];if(K[w]||S[w]||sk.has(w)||as.has(w))continue;out.push(w)}return out}
 const FQM={};FQ.forEach(x=>FQM[x[0]]=x);
 function fqCache(ws){try{const gs=new Set();ws.forEach(w=>{const a=AUDIOIDX[w];if(a)gs.add(a[0]);const e=FQM[w]&&AUDIOIDX[FQM[w][2]];if(e)gs.add(e[0])});gs.forEach(g=>{try{loadGroup(g)}catch(_){}});caches.open(OFFC).then(c=>gs.forEach(g=>{const url=grpURL(g);c.match(url).then(m=>{if(!m)fetch(url).then(r=>{if(r.ok)c.put(url,r)}).catch(()=>{})})}))}catch(e){}}
@@ -2827,7 +2828,7 @@ function stepFq(e,i){const u=U(),st=$("#stage"),nx=document.querySelector("[data
    <div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px">${P("fqe")}<div><div>${esc(x[2])}</div><div class="small muted">${esc(x[3])}</div></div></div></div>
    <div class="btnrow"><button class="btn ghost" id="fqk">I already know this</button><button class="btn" id="fqn">Next →</button></div>`;
    $("#fqw").onclick=()=>sayOne(w);$("#fqe").onclick=()=>sayOne(x[2]);setTimeout(()=>{if(S.ph===0&&W[S.k]===w)say(w,"_n",()=>{})},250);
-   $("#fqk").onclick=()=>{fqKnown(u)[w]=1;const nw=fqQueue(u,1,W)[0];if(nw){W[S.k]=nw}else{W.splice(S.k,1)}u.fqm[i]=W.slice();save();fqCache(W);if(S.k>=W.length){S.ph=1;S.k=0;S.q=shuf(W.slice())}draw()};
+   $("#fqk").onclick=()=>{fqKnown(u)[w]={d:today(),i:7};const nw=fqQueue(u,1,W)[0];if(nw){W[S.k]=nw}else{W.splice(S.k,1)}u.fqm[i]=W.slice();save();fqCache(W);if(S.k>=W.length){S.ph=1;S.k=0;S.q=shuf(W.slice())}draw()};
    $("#fqn").onclick=()=>{S.k++;if(S.k>=W.length){S.ph=1;S.k=0;S.q=shuf(W.slice())}draw()};return}
   if(S.ph===1){if(!S.q.length){S.ph=2;W.forEach(w=>{if(!u.srs[w])u.srs[w]={box:0,due:addDays(today(),1)}});addPts(3);save();return draw()}
    const w=S.q[0],x=FQM[w],v=[w,x[1],x[2]],opts=wcOpts(v);
@@ -2847,7 +2848,7 @@ function fqtPage(){const u=U();u.fqt=u.fqt||{b:0};const K=fqKnown(u);u.fqu=u.fqu
   const all=bandWords(T0.b).filter(w=>!K[w]&&!u.fqu[w]&&!(u.srs||{})[w]);
   if(!T0.q){T0.full=false;T0.q=shuf(all).slice(0,10);T0.kn=0;T0.n=0;save()}
   if(!T0.q.length){
-   if(!T0.full&&T0.n>0&&T0.kn>=T0.n-1){all.forEach(w=>{if(!u.fqu[w])K[w]=1});T0.b++;T0.q=null}
+   if(!T0.full&&T0.n>0&&T0.kn>=T0.n-1){all.forEach(w=>{if(!u.fqu[w])K[w]={d:today(),i:7}});T0.b++;T0.q=null}
    else if(!T0.full){T0.full=true;T0.q=all.filter(w=>!K[w]&&!u.fqu[w]);if(!T0.q.length){T0.b++;T0.q=null}}
    else{T0.b++;T0.q=null}
    save();return run()}
@@ -2857,7 +2858,7 @@ function fqtPage(){const u=U();u.fqt=u.fqt||{b:0};const K=fqKnown(u);u.fqu=u.fqu
   <div class="panel" style="align-items:center;text-align:center;padding:28px 12px"><b style="font-size:2rem">${esc(w)}</b><div class="small muted">${esc(x[4]||"")}</div></div>
   <div class="btnrow" style="justify-content:center"><button class="btn ghost" id="tn">Don't know</button><button class="btn" id="ty">I know it</button></div>
   <div class="small muted" style="text-align:center">Known so far: ${est()} · You can stop any time. It saves.</div>`;
-  const done=(known)=>{T0.q.shift();T0.n++;if(known){T0.kn++;K[w]=1}else{u.fqu[w]=1;delete K[w]}save();run()};
+  const done=(known)=>{T0.q.shift();T0.n++;if(known){T0.kn++;K[w]={d:today(),i:14}}else{u.fqu[w]=1;delete K[w]}save();run()};
   $("#tn").onclick=()=>done(false);
   $("#ty").onclick=()=>{if(true){const v=[w,x[1],x[2]],opts=wcOpts(v);
     app.querySelector(".panel").innerHTML=`<b style="font-size:1.5rem">${esc(w)}</b><div class="small muted" style="margin:6px 0">Quick check: what does it mean?</div><div class="opts" style="width:100%">${opts.map(o=>`<button class="opt" data-to="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
@@ -2958,7 +2959,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=354;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=355;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
