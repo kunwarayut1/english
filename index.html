@@ -1006,7 +1006,7 @@ function hardReview(box,done){const u=U();u.hard=u.hard||[];u.hardS=u.hardS||{};
   draw()}
 function review(){const u=U();const byWeak=(x,y)=>(u.srs[x].box-u.srs[y].box)||(u.srs[x].due<u.srs[y].due?-1:1);let q=srsDue(u).sort(byWeak).slice(0,REVMAX);const extra=new Set();
   if(q.length<8){const td=today();Object.keys(u.srs).filter(w=>VMAP[w]&&!q.includes(w)&&u.srs[w].due>td&&u.srs[w].last!==td).sort(byWeak).slice(0,8-q.length).forEach(w=>{q.push(w);extra.add(w)})}
-  q=shuf(q);const total=q.length,retried=new Set();let right=0;const t=T();
+  const FC=new Set(typeof fqDue==="function"?fqDue(u,2):[]);FC.forEach(w=>q.push(w));q=shuf(q);const total=q.length,retried=new Set();let right=0;const t=T();
   const onx=document.querySelector(".btnrow [data-next]");const lockR=()=>{if(onx&&!t.revDone){onx.disabled=true;onx.title="Finish Review first"}};lockR();
   const allDone=(msg)=>{t.revDone=true;if(onx){onx.disabled=false;onx.title=""}rs.hidden=false;rs.innerHTML=msg+`<div class="btnrow"><button class="btn" data-next>Next</button></div>`};
   $("#stage").innerHTML=`<div id="rs" style="display:flex;flex-direction:column;gap:12px"></div>`;
@@ -1016,7 +1016,7 @@ function review(){const u=U();const byWeak=(x,y)=>(u.srs[x].box-u.srs[y].box)||(
     const w=q.shift(),info=VMAP[w];if(!info)return next();const v=info.v;
     const rec=info.idm||(info.work&&WREC.has(w))||w.replace(/\(.*?\)/g,"").trim().split(/\s+/).length>=3;
     const head=`<div class="bar"><i style="width:${Math.round(100*(total-q.length-1)/Math.max(total,1))}%"></i></div><span class="eyebrow">${retried.has(w)?"Try again · ":""}${rec?"Review: listen and choose the meaning":"Review: type the English word"}</span><div class="small muted">${info.fq?"From: Common words":info.st?"From: Story time":info.i>=0?"From: Day "+(info.i+1)+(EP[info.i]?" · "+esc(EP[info.i].t):""):""}</div>`;
-    (rec?recogCard:recallCard)(rs,v,head,(isClean)=>{if(!retried.has(w)){if(extra.has(w)){if(!isClean)srsGrade(w,false);else u.srs[w].last=today()}else srsGrade(w,isClean);if(isClean)right++;else{retried.add(w);q.push(w);if(!u.review.some(r=>r[0]===w)){u.review.push([w,v[1]]);save()}}}next()})};
+    (rec?recogCard:recallCard)(rs,v,head,(isClean)=>{if(FC.has(w)&&!retried.has(w)){const K=fqKnown(u);if(isClean){const i0=(K[w]&&K[w].i)||7;K[w]={d:today(),i:Math.min(Math.round(i0*2.5),120)};right++}else{delete K[w];u.fqu=u.fqu||{};u.fqu[w]=1;retried.add(w);q.push(w)}save();return next()}if(!retried.has(w)){if(extra.has(w)){if(!isClean)srsGrade(w,false);else u.srs[w].last=today()}else srsGrade(w,isClean);if(isClean)right++;else{retried.add(w);q.push(w);if(!u.review.some(r=>r[0]===w)){u.review.push([w,v[1]]);save()}}}next()})};
   next();}
 
 function missionHTML(i){const e=EP[i],u=U();if(!e.mission)return"";
@@ -1046,8 +1046,8 @@ function home(){posMig();const u=U();const finN=EP.filter((_,i)=>u.fin[i]).lengt
   </section>
 
   <section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Find it! 🔎</span><div class="small muted">A picture game: find things at home and around town. No sound.</div></div><button class="btn" data-hunts>Play</button></section>
-  ${wcPool(u).length>=10?`<section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Word check ⚡</span><div class="small muted">Do you still know your ${wcPool(u).length} words? 30 words, about 3 min.</div></div><button class="btn" data-wc>Check</button></section>`:""}
-  <section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Story time 📖</span><div class="small muted">${(()=>{const D=u.st||{};const n=STORY.findIndex((x,i)=>!D[i]);return n<0?"All "+STORY.length+" chapters done. More coming soon.":"Chapter "+(n+1)+": "+STORY[n].t})()}</div></div><button class="btn" data-sto>Read</button></section>   <section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Word test 🎯</span><div class="small muted">${(u.fqt&&u.fqt.b>=Math.ceil(FQ.length/100))?"Done. You know about "+Object.keys(u.fqk||{}).length+" common movie words.":"Find which common movie words you already know. About 10–15 min."}</div></div><button class="btn" data-fqt>${u.fqt&&u.fqt.started?"Continue":"Start"}</button></section>   ${mapHTML(u)}
+  ${false&&wcPool(u).length>=10?`<section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Word check ⚡</span><div class="small muted">Do you still know your ${wcPool(u).length} words? 30 words, about 3 min.</div></div><button class="btn" data-wc>Check</button></section>`:""}
+  <section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Story time 📖</span><div class="small muted">${(()=>{const D=u.st||{};const n=STORY.findIndex((x,i)=>!D[i]);return n<0?"All "+STORY.length+" chapters done. More coming soon.":"Chapter "+(n+1)+": "+STORY[n].t})()}</div></div><button class="btn" data-sto>Read</button></section>   ${((u.fqt||{}).b||0)>=Math.ceil(FQ.length/100)?"":`<section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div><span class="eyebrow">Word test 🎯</span><div class="small muted">${(u.fqt&&u.fqt.b>=Math.ceil(FQ.length/100))?"Done. You know about "+Object.keys(u.fqk||{}).length+" common movie words.":"Find which common movie words you already know. About 10–15 min."}</div></div><button class="btn" data-fqt>${u.fqt&&u.fqt.started?"Continue":"Start"}</button></section>`}   ${mapHTML(u)}
 
 
 
@@ -2837,7 +2837,7 @@ function stepFq(e,i){const u=U(),st=$("#stage"),nx=document.querySelector("[data
    st.innerHTML=`<span class="eyebrow">Quick check · ${S.q.length} left</span><div class="note" style="margin:6px 0;display:flex;align-items:center;gap:10px">${P("fqw")}<b style="font-size:1.4rem">${esc(w)}</b></div><div class="small muted">What does it mean?</div><div class="opts">${opts.map(o=>`<button class="opt" data-fo="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
    $("#fqw").onclick=()=>sayOne(w);
    st.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{const ok=b.dataset.fo===x[1];st.querySelectorAll("[data-fo]").forEach(c=>{c.disabled=true;if(c.dataset.fo===x[1])c.classList.add("right")});if(!ok){b.classList.add("wrong");wrBad();S.q.push(S.q.shift())}else S.q.shift();setTimeout(draw,ok?500:1300)});return}
-  st.innerHTML=`<div class="note"><b>✅ Done!</b> ${W.length} new common words. They will come back in Review and Word check.</div><div class="small muted" style="margin-top:6px">${W.map(w=>`<b>${esc(w)}</b> = ${esc(FQM[w][1])}`).join("<br>")}</div>`};
+  st.innerHTML=`<div class="note"><b>✅ Done!</b> ${W.length} new common words. They will come back in Review.</div><div class="small muted" style="margin-top:6px">${W.map(w=>`<b>${esc(w)}</b> = ${esc(FQM[w][1])}`).join("<br>")}</div>`};
  draw()}
 /* ---------- Word test (placement) ---------- */
 function fqtPage(){const u=U();u.fqt=u.fqt||{b:0};const K=fqKnown(u);u.fqu=u.fqu||{};const T0=u.fqt;const BS=100,NB=Math.ceil(FQ.length/BS);
@@ -2999,7 +2999,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=357;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=358;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
