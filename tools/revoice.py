@@ -32,9 +32,10 @@ def post(model,body,timeout=180):
   raise RuntimeError(f"all keys failed {last}")
 def sh(*a):return subprocess.run(a,capture_output=True,text=True)
 def dur(f):return float(sh("ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f).stdout)
-NUM={"1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","okay":"ok","mr":"mister","mrs":"missus"}
+NUM={"x":"ex","1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","okay":"ok","mr":"mister","mrs":"missus"}
 import unicodedata
 def norm(t):
+  t=re.sub(r"\$\s?([\d,.]*\d)",r"\1 dollars",t).replace("%"," percent")
   t="".join(c for c in unicodedata.normalize("NFKD",t) if not unicodedata.combining(c))
   return [NUM.get(x,x) for x in re.sub(r"[^a-z0-9 ]"," ",t.lower().replace("’","").replace("'","")).split()]
 def verify(f,segs,lines):
@@ -54,7 +55,7 @@ def verify(f,segs,lines):
     A=''.join(a);B=''.join(b)
     if A[:5] in B[:9] and A[-5:] in B[-9:] and len(b)<=len(a)+5 and len(b)>=len(a)//2:continue
     if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:
-      print('   mismatch:',repr(l[:60]),'|',repr(t[:60]));return False
+      print('   mismatch:',repr(l[:40]+' ... '+l[-30:]),'|',repr(t[:40]+' ... '+t[-30:]));return False
   return True
 STYLE={"Pd":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
 "P":"a friendly, lively podcast for English learners: two hosts chatting naturally, warm, curious, laughing sometimes",
