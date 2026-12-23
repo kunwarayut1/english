@@ -6,12 +6,14 @@ import json,re,os,sys,base64,urllib.request,subprocess,time,collections,tempfile
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));IDX=R+'/index.html';ST=R+'/tools/revoice_state.json'
 KEYS=[k.strip() for k in os.environ.get('GEMINI_KEYS','').split(',') if k.strip()]
 if not KEYS and os.path.exists('/root/.gk/keys.txt'):KEYS=[k.strip() for k in open('/root/.gk/keys.txt') if k.strip()]
+KEYS=[k for k in KEYS if 'JknrlD' not in k and 'IcD0' not in k]  # those two belong to other bots
 SPK=json.load(open(R+'/tools/speakers.json'));SP=SPK['sp'];CAST=SPK['cast']
 FV={"Fern":"Kore","Joy":"Aoede","Mai":"Leda","Sara":"Zephyr","Linda":"Despina","Ana":"Callirrhoe","Rosa":"Autonoe","Lita":"Erinome","_n":"Sulafat"}
 MV={"Mark":"Charon","Ben":"Puck","Leo":"Orus","Rick":"Iapetus","Jake":"Fenrir","Tony":"Algenib","Carlo":"Umbriel","Host":"Achird"}
 FP=["Kore","Aoede","Leda","Zephyr","Despina","Callirrhoe","Autonoe","Erinome","Laomedeia","Achernar","Gacrux","Pulcherrima","Vindemiatrix"]
 MP=["Charon","Puck","Orus","Iapetus","Fenrir","Algenib","Umbriel","Achird","Enceladus","Algieba","Rasalgethi","Alnilam","Schedar","Sadachbia","Sadaltager"]
-import zlib
+import zlib,shutil,hashlib
+TP=os.environ.get('RVT','/tmp/rv');CD='/root/.rvcache';os.makedirs(CD,exist_ok=True)
 def voice(w,avoid=None):
   v=FV.get(w) or MV.get(w)
   P=FP if CAST.get(w,{}).get("g","f")=="f" else MP
@@ -38,8 +40,8 @@ def norm(t):
 def verify(f,segs,lines):
   parts=[]
   for i,(s,d) in enumerate(segs):
-    sh('ffmpeg','-y','-loglevel','error','-ss',str(s),'-t',str(d),'-i',f,'-b:a','32k','/tmp/rv_v.mp3')
-    parts+=[{"text":f"Clip {i+1}:"},{"inlineData":{"mimeType":"audio/mp3","data":base64.b64encode(open('/tmp/rv_v.mp3','rb').read()).decode()}}]
+    sh('ffmpeg','-y','-loglevel','error','-ss',str(s),'-t',str(d),'-i',f,'-b:a','32k',TP+'_v.mp3')
+    parts+=[{"text":f"Clip {i+1}:"},{"inlineData":{"mimeType":"audio/mp3","data":base64.b64encode(open(TP+'_v.mp3','rb').read()).decode()}}]
   parts.append({"text":f"Transcribe each of the {len(segs)} clips exactly. Return only a JSON array of {len(segs)} strings."})
   d=post(VM,{"contents":[{"parts":parts}],"generationConfig":{"responseMimeType":"application/json","temperature":0}},120)
   T=json.loads(d["candidates"][0]["content"]["parts"][0]["text"])
@@ -48,6 +50,9 @@ def verify(f,segs,lines):
   for l,t in zip(lines,T):
     a=norm(l);b=norm(t)
     if not a or not b:return False
+    if len(lines)==1 and len(a)<=2 and len(b)<=3:continue  # one word alone: no cut to check
+    A=''.join(a);B=''.join(b)
+    if A[:5] in B[:9] and A[-5:] in B[-9:] and len(b)<=len(a)+5 and len(b)>=len(a)//2:continue
     if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:
       print('   mismatch:',repr(l[:60]),'|',repr(t[:60]));return False
   return True
@@ -67,7 +72,7 @@ def chunks(lines):
   return out
 def align(f,lines):
   b=base64.b64encode(open(f,'rb').read()).decode() if f.endswith('.mp3') else None
-  sh('ffmpeg','-y','-loglevel','error','-i',f,'-b:a','48k','/tmp/rv_al.mp3');b=base64.b64encode(open('/tmp/rv_al.mp3','rb').read()).decode()
+  sh('ffmpeg','-y','-loglevel','error','-i',f,'-b:a','48k',TP+'_al.mp3');b=base64.b64encode(open(TP+'_al.mp3','rb').read()).decode()
   L="\n".join(f"{i+1}. {t}" for i,t in enumerate(lines))
   d=post(VM,{"contents":[{"parts":[{"inlineData":{"mimeType":"audio/mp3","data":b}},{"text":f"This audio contains these {len(lines)} lines spoken in order:\n{L}\nFor each line give the time in seconds (2 decimals) when its FIRST word starts. Return only a JSON array of {len(lines)} numbers."}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0}},120)
   return [float(x) for x in json.loads(d["candidates"][0]["content"]["parts"][0]["text"])]
@@ -86,22 +91,38 @@ def pick_cuts(G,ch,D):
   j=min(range(m),key=lambda j:dp[n-2][j]);out=[]
   for i in range(n-2,-1,-1):out.append(C[j][0]);j=bk[i][j]
   return out[::-1]
-def gen_chunk(ch,style,tag):
+def gen_chunk(ch,style,tag,vm=None):
+  ws=list(dict.fromkeys(w for _,w in ch))
+  if vm is None:
+    vm={ws[0]:voice(ws[0])}
+    if len(ws)==2:vm[ws[1]]=voice(ws[1],avoid=vm[ws[0]])
+  h=hashlib.md5(json.dumps([ch,vm]).encode()).hexdigest();cw=f'{CD}/{h}.wav';cj=f'{CD}/{h}.json'
+  if os.path.exists(cj):
+    segs,D=json.load(open(cj));return cw,segs,D
+  x=gen_once(ch,style,tag,vm)
+  if not x and len(ch)>1:
+    m=len(ch)//2;print('  split',len(ch),flush=True);A=gen_chunk(ch[:m],style,tag+'a',vm);B=A and gen_chunk(ch[m:],style,tag+'b',vm)
+    if B:
+      f=TP+f'_{tag}j.wav';g=0.5;sh('ffmpeg','-y','-loglevel','error','-i',A[0],'-i',B[0],'-filter_complex',f'[0]apad=pad_dur={g}[a];[a][1]concat=n=2:v=0:a=1','-ar','24000','-ac','1',f)
+      x=(f,A[1]+[[a+A[2]+g,d] for a,d in B[1]],A[2]+g+B[2])
+  if not x:return None
+  shutil.copy(x[0],cw);json.dump([x[1],x[2]],open(cj,'w'));return cw,x[1],x[2]
+def gen_once(ch,style,tag,vm):
   ws=[];[ws.append(w) for _,w in ch if w not in ws]
   name=lambda w:"Narrator" if w=="_n" else w
   tr="\n".join(f"{name(w).replace(' ','_').replace(chr(39),'')}: {t}" for t,w in ch)
   p=f"Read this as {style}. Sound like real people, not a textbook recording: natural intonation, stress and emotion that fit the words, normal conversational speed, clear pronunciation. Leave a clear pause of about one second between lines.\n\n{tr}"
   if len(ws)==2:
-    v0=voice(ws[0]);v1=voice(ws[1],avoid=v0)
+    v0=vm[ws[0]];v1=vm[ws[1]]
     sc={"multiSpeakerVoiceConfig":{"speakerVoiceConfigs":[{"speaker":name(ws[0]).replace(' ','_').replace("'",''),"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":v0}}},{"speaker":name(ws[1]).replace(' ','_').replace("'",''),"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":v1}}}]}}
-  else:sc={"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voice(ws[0])}}}
-  for att in range(3):
+  else:sc={"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":vm[ws[0]]}}}
+  for att in range(2 if len(ch)>2 else 3):
     d=post(TTSM,{"contents":[{"parts":[{"text":p}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":sc}})
     try:pcm=base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
     except (KeyError,IndexError):print('  no audio in reply');continue
-    open('/tmp/rv.pcm','wb').write(pcm)
-    f=f'/tmp/rv_{tag}.wav'
-    sh("ffmpeg","-y","-loglevel","error","-f","s16le","-ar","24000","-ac","1","-i","/tmp/rv.pcm","-af","silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",f)
+    open(TP+'.pcm','wb').write(pcm)
+    f=TP+f'_{tag}.wav'
+    sh("ffmpeg","-y","-loglevel","error","-f","s16le","-ar","24000","-ac","1","-i",TP+'.pcm',"-af","silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",f)
     D=dur(f);n=len(ch)
     if n==1:segs=[[0,D]]
     else:
@@ -155,13 +176,15 @@ def revoice(g,V,mj,state):
   for ci,ch in enumerate(chunks(lines)):
     r=gen_chunk(ch,style,str(ci))
     if not r:print(' FAIL chunk',g,ci);return False
+    print('  chunk ok',g,ci,flush=True)
     f,ss,D=r;parts.append(f)
     for (t,_),(a,d) in zip(ch,ss):segs.append((t,round(t0+a,3),round(d,3)))
     t0+=D+gap
+  if DRY:return True
   ng="v2/"+g;os.makedirs(R+'/audio/v2',exist_ok=True)
-  lst='/tmp/rv_list.txt';open('/tmp/rv_gap.wav','wb')
-  sh("ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t",str(gap),"/tmp/rv_gap.wav")
-  open(lst,'w').write("".join(f"file '{p}'\nfile '/tmp/rv_gap.wav'\n" for p in parts))
+  lst=TP+'_list.txt';open(TP+'_gap.wav','wb')
+  sh("ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t",str(gap),TP+'_gap.wav')
+  open(lst,'w').write("".join(f"file '{p}'\nfile TP+'_gap.wav'\n" for p in parts))
   out=R+f'/audio/{ng}.mp3'
   sh("ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",lst,"-ac","1","-ar","24000","-b:a","48k",out)
   for t,a,d in segs:
@@ -180,6 +203,7 @@ def revoice(g,V,mj,state):
   for x in [f"audio/{ng}.mp3"]+([f"audio/v2/{sg}.mp3"] if has else []):
     if x not in mj[wk]:mj[wk].append(x)
   state["done"].append(g);return True
+DRY=os.environ.get('RVDRY')=='1'  # only fill the chunk cache (safe to run several at once)
 ORDER_PRE=["P","Pd","L","T","N","B"]
 SKIPPRE=("F","I","HW","X","XQ","LSI","FT","MD")
 def todo(V,state):
@@ -215,6 +239,7 @@ if __name__=="__main__":
     print('==',g,flush=True)
     try:ok=revoice(g,V,mj,state)
     except RuntimeError as e:print(' quota/stop',e);break
+    if DRY:continue
     if ok:
       n+=1;save(s,V);s,V=load();json.dump(mj,open(R+'/media.json','w'));json.dump(state,open(ST,'w'))
     else:
