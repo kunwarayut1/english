@@ -23,6 +23,16 @@
 #petm button{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:8px;font-size:1.9rem;line-height:1;z-index:3;cursor:pointer;box-shadow:none;min-height:0}
 #petm button i{display:block;width:46px;height:20px;border-radius:50%;background:radial-gradient(closest-side,#ffe45c,#f5cf2e 70%,rgba(245,207,46,0));box-shadow:inset 6px 3px 0 -3px rgba(255,255,255,.55)}
 #petm button.cl{animation:petcl .45s ease-in-out}@keyframes petcl{50%{transform:translate(-20%,-50%) rotate(-25deg)}}
+.petmud{position:absolute;inset:0;opacity:0;transition:opacity 1.6s}.petmud i{position:absolute;transform:translate(-50%,-50%) rotate(17deg);border-radius:50%;background:rgba(92,58,24,.62)}.dirty .petmud{opacity:1}.rinsing .petmud{opacity:0}
+.petneeds{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:4px 0}.petneed{min-width:0;font-size:.82rem}.petneed span{white-space:nowrap}.petneed small{opacity:.6;font-size:.72rem}.petneed>div{height:11px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.petneed>div i{display:block;height:100%;border-radius:9px;transition:width .5s,background .5s}.petneed.low span{color:var(--bad)}
+#petdark{position:absolute;inset:0;background:linear-gradient(rgba(24,22,72,.62),rgba(24,22,72,.38));opacity:0;transition:opacity .8s;pointer-events:none;z-index:2}.night #petdark{opacity:1}.night #petfly{display:none!important}
+#petwant{position:absolute;left:67%;top:27%;min-width:46px;height:42px;line-height:42px;text-align:center;font-size:1.35rem;background:#fff;border-radius:50%;z-index:4;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.16);animation:petwa 2.4s ease-in-out infinite}#petwant:before,#petwant:after{content:"";position:absolute;background:#fff;border-radius:50%}#petwant:before{width:11px;height:11px;left:-3px;bottom:-5px}#petwant:after{width:6px;height:6px;left:-11px;bottom:-12px}@keyframes petwa{50%{transform:translateY(-5px)}}.bathing #petwant{display:none}
+#petfly{display:none}.dirty #petfly{display:block}.bathing #petfly,.bathing #petm{display:none}#petfly span{position:absolute;left:50%;top:38%;font-size:1.05rem;z-index:3;pointer-events:none;animation:petfl 3.2s linear infinite}#petfly span+span{animation-duration:4.1s;animation-direction:reverse}@keyframes petfl{0%{transform:translate(-70px,0)}25%{transform:translate(-10px,-34px)}50%{transform:translate(60px,-6px)}75%{transform:translate(8px,22px)}100%{transform:translate(-70px,0)}}
+#petyard.bathing{touch-action:none;user-select:none;-webkit-user-select:none}#petbath{position:absolute;inset:0;z-index:3}#pettub{position:absolute;overflow:visible;filter:drop-shadow(0 6px 6px rgba(30,40,10,.3))}
+#petfoam{position:absolute;inset:0;pointer-events:none}#petfoam i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 35%,#eaf6ff 70%,#cfe6fa);box-shadow:0 1px 3px rgba(80,120,160,.25);animation:petpop .25s ease-out}@keyframes petpop{0%{transform:translate(-50%,-50%) scale(.2)}}#petfoam.rinse i{opacity:0;margin-top:40px;transition:opacity 1.5s .5s,margin 1.8s .4s}
+#petfoam b{position:absolute;width:4px;border-radius:4px;background:#8fd0ff;opacity:0;animation:petdr .6s linear 2}@keyframes petdr{0%{opacity:.9;transform:none}100%{opacity:.2;transform:translateY(var(--f))}}#petsho{position:absolute;transform:translate(-50%,-50%);font-size:2rem}
+#pettip{position:absolute;left:14px;right:64px;top:12px;background:#fff;color:#3B2F40;border-radius:14px;padding:8px 12px;font-size:.85rem;pointer-events:none}#pettip div{height:8px;border-radius:8px;background:#eadfd2;margin-top:6px;overflow:hidden}#pettip div i{display:block;height:100%;width:0;background:#5AB8F5;transition:width .2s}
+#petbx{position:absolute;right:10px;top:12px;padding:8px 13px}#petrin{position:absolute;left:50%;bottom:12px;transform:translateX(-50%)}.bathing #petsay{top:22%}
 #petfx span{position:absolute;top:48%;font-size:1.5rem;animation:petup 1.5s ease-out both;z-index:4;pointer-events:none}@keyframes petup{0%{opacity:0;transform:translateY(20px)}25%{opacity:1}100%{opacity:0;transform:translateY(-90px)}}
 #petsay{position:absolute;left:50%;top:5%;transform:translateX(-50%) scale(.8);background:#fff;color:#3B2F40;font-weight:700;border-radius:18px;padding:8px 16px;opacity:0;transition:.2s;z-index:5;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.18);white-space:nowrap}#petsay.on{opacity:1;transform:translateX(-50%)}
 .petneedle{position:absolute;left:62%;top:42%;font-size:3rem;z-index:5;animation:petnd 1.5s ease-in-out both}@keyframes petnd{0%{opacity:0;transform:translate(70px,-50px)}35%,70%{opacity:1;transform:none}52%{transform:translate(-8px,6px)}100%{opacity:0;transform:translate(70px,-50px)}}
@@ -2984,19 +2994,27 @@ function lvlPage(){const u=U(),app=$("#app");u.lvh=u.lvh||[];
 /*PETD*/const PETD={"blaze":{"n":"Mungmee","th":"มั่งมี","b":"Chihuahua","s":{"1":{"i":[187,170,93,10,12,0.859,0.065,0.433],"c":[324,300,0.229,0.848,0.426]},"2":{"i":[164,170,93,10,12,0.818,0.065,0.433],"c":[332,300,0.246,0.901,0.437]},"3":{"i":[187,170,92,10,12,0.847,0.065,0.455],"c":[306,300,0.252,0.887,0.424]}}},"blacktan":{"n":"Tungngern","th":"ถุงเงิน","b":"Chihuahua","s":{"1":{"i":[220,170,92,10,12,0.788,0.065,0.425],"c":[320,300,0.248,0.836,0.459]},"2":{"i":[162,170,92,10,12,0.771,0.082,0.438],"c":[348,300,0.204,0.827,0.471]},"3":{"i":[146,170,92,10,12,0.824,0.071,0.449],"c":[310,300,0.215,0.812,0.525]}}},"fawn":{"n":"Gumrai","th":"กำไร","b":"Chihuahua","s":{"1":{"i":[121,170,94,10,12,0.965,0.018,0.475],"c":[286,300,0.237,0.858,0.45]},"2":{"i":[109,170,94,10,12,0.965,0.018,0.491],"c":[264,300,0.262,0.888,0.415]},"3":{"i":[124,170,94,10,12,0.965,0.018,0.452],"c":[288,300,0.224,0.853,0.423]}}},"pom":{"n":"Chokdee","th":"โชคดี","b":"Pomeranian","s":{"1":{"i":[184,170,92,10,12,0.8,0.065,0.511],"c":[308,300,0.248,0.852,0.462]},"2":{"i":[227,170,92,10,12,0.8,0.071,0.432],"c":[310,300,0.25,0.833,0.496]},"3":{"i":[166,170,93,10,12,0.782,0.065,0.56],"c":[302,300,0.234,0.808,0.504]}}}};
 const PCOIN=`<i class="pcoin" role="img" aria-label="coins"></i>`;
 const PET_SCALE=[0,.74,.88,1],PET_GROW=[0,0,120,400],PET_H=3600e3;
-const PET_SHOP=[["kibble","🥣","Food",8],["treat","🦴","Treat",12],["ball","🎾","Play ball",6],["med","💉","Injection",15]];
-function petNew(sp){return {sp,own:{[sp]:0},food:60,happy:60,t:Date.now(),mess:[],mt:Date.now()+6*PET_H,z:0,sick:false,pat:0}}
+const PET_SHOP=[["kibble","🥣","Food",8],["treat","🦴","Treat",12],["ball","🎾","Ball",6],["bath","🛁","Bath",10],["potty","🌳","Potty",0],["sleep","💤","Sleep",0],["pet","🤚","Pet",0],["med","💉","Injection",15]];
+function petNew(sp){return {sp,own:{[sp]:0},food:60,happy:60,t:Date.now(),mess:[],z:0,sick:false,pat:0}}
 function petCoins(u){if(!u.coin)u.coin={n:50,paid:{}};if(!u.coin.paid)u.coin.paid={};return u.coin}
 /* time passes: hungry in about 2 days, bored in about 3, a mess about every 10 hours (max 4). Never dies. */
 function petTick(u){const p=u.pet;if(!p)return null;const now=Date.now();let h=(now-p.t)/PET_H;if(h<0)h=0;p.t=now;
- const f0=p.food;p.food=Math.max(0,p.food-h*2.1);p.happy=Math.max(0,p.happy-h*(1.4+(p.mess.length>=2?.8:0)));
- if(p.food>0)p.z=0;else p.z=(p.z||0)+Math.max(0,h-f0/2.1);
- let g=0;while(p.mt<=now&&g++<60){if(p.mess.length<4){const sl=shuf([[14,82],[33,92],[66,93],[86,83]].filter(z=>!p.mess.some(m=>m.x===z[0])))[0];p.mess.push({k:Math.random()<.55?"poop":"pee",x:sl[0],y:sl[1]})};p.mt+=(8+Math.random()*4)*PET_H}
- if(p.mt<=now)p.mt=now+10*PET_H;
- if(p.mess.length>=4)p.md=(p.md||0)+h;else p.md=0;
- if(!p.sick&&(p.z>=24||p.md>=12))p.sick=true;return p}
+ if(p.bath==null)p.bath=100;if(p.en==null)p.en=80;if(p.soc==null)p.soc=60;if(p.blad==null)p.blad=70;delete p.mt;h=Math.min(h,24*21);
+ const dn=(k,x)=>{p[k]=Math.max(0,p[k]-x)};
+ while(h>1e-6){const d=Math.min(.25,h);h-=d;const z=p.slp?.5:1;
+  dn("food",d*2.1*z);dn("happy",d*z*(1.4+(p.mess.length>=2?.8:0)+(p.bath<25?.8:0)));dn("bath",d*1.39);dn("soc",d*1.6*z);
+  if(p.slp){p.en=Math.min(100,p.en+d*30);if(p.en>=100)p.slp=false}else{dn("en",d*3.3);if(p.en<=0)p.slp=true}
+  dn("blad",d*10*z);if(p.blad<=0){petMess(p);p.blad=100}
+  p.z=p.food>0?0:(p.z||0)+d;p.md=p.mess.length>=4?(p.md||0)+d:0;if(!p.sick&&(p.z>=24||p.md>=12))p.sick=true}
+ return p}
+function petMess(p){if(p.mess.length>=4)return;const sl=shuf([[14,82],[33,92],[66,93],[86,83]].filter(z=>!p.mess.some(m=>m.x===z[0])))[0];p.mess.push({k:Math.random()<.55?"poop":"pee",x:sl[0],y:sl[1]})}
+/* six needs, like a life-sim game */
+const PET_NEEDS=[["food","🍖","Hunger","ความอิ่ม"],["blad","🌳","Bladder","ฉี่"],["en","💤","Energy","พลังงาน"],["happy","🎾","Fun","ความสนุก"],["soc","❤️","Social","ความรัก"],["bath","🛁","Hygiene","ความสะอาด"]];
+function petLow(p){return PET_NEEDS.map(n=>[n,p[n[0]]]).filter(x=>x[1]<30).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
 function petStageOf(p,sp){const g=p.own[sp||p.sp]||0;return g>=PET_GROW[3]?3:g>=PET_GROW[2]?2:1}
-function petMood(p){return p.sick?["🤒","Sick. Needs an injection."]:p.food<25?["🍽️","Hungry! Please feed me."]:p.mess.length>=2?["💩","The yard is dirty."]:p.happy<30?["🥺","Bored. Play with me."]:p.mess.length?["💩","Please clean the yard."]:p.happy>75&&p.food>60?["🥰","Very happy!"]:["😊","Feeling good."]}
+function petMood(p){if(p.sick)return ["🤒","Sick. Needs an injection."];if(p.slp)return ["😴","Sleeping. Shh..."];if(p.mess.length>=2)return ["💩","The yard is dirty."];
+ const l=petLow(p)[0];if(l)return {food:["🍖","Hungry! Please feed me."],blad:["🌳","I need to pee!"],en:["🥱","So sleepy..."],happy:["🎾","Bored. Play with me."],soc:["❤️","Lonely. Pet me, please."],bath:["🛁","So dirty! Needs a bath."]}[l[0]];
+ if(p.mess.length)return ["💩","Please clean the yard."];const a=PET_NEEDS.reduce((t,n)=>t+p[n[0]],0)/6;return a>75?["🥰","Very happy!"]:["😊","Feeling good."]}
 function petToast(t){const d=document.createElement("div");d.innerHTML=t;d.className="pettoast";document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
 /* study → coins. key given: paid once only */
 function petPay(n,key){const u=U(),c=petCoins(u);if(key){if(c.paid[key])return 0;c.paid[key]=1}c.n+=n;save();petToast(`+${n} ${PCOIN}`);return n}
@@ -3005,28 +3023,30 @@ function petPayHunt(list,hl,shown,miss){const u=U(),c=petCoins(u),t=today();if(!
  list.forEach(w=>{if(c.hw.w.includes(w)){old++;return}c.hw.w.push(w);const h=shown.has(w)?3:(hl[w]||0);if(!h)a++;else if(h===1)b++;else z++});
  const cut=Math.min(a*2+b,Math.max(0,miss-5)),n=a*2+b-cut;if(n>0)petPay(n);else save();
  return `<div><b>+${n} ${PCOIN}</b></div><div class="small muted">${[a?`No hint: ${a} × 2`:"",b?`One hint: ${b} × 1`:"",z?`Two hints or shown: ${z} × 0`:"",old?`Already played today: ${old} × 0`:"",cut?`Missed taps over 5: −${cut}`:""].filter(Boolean).join(" · ")}</div>`}
+const PET_MUD=[[-.17,.2,.09,.06],[.1,.12,.1,.05],[.16,.34,.06,.05],[-.06,.4,.07,.045],[-.2,.62,.06,.045],[.14,.74,.055,.04]];
+function petMudHTML(H,L,T){return `<div class="petmud">${PET_MUD.map(([x,y,a,b])=>`<i style="left:${L+x*H}px;top:${T-y*H}px;width:${a*2*H}px;height:${b*2*H}px"></i>`).join("")}</div>`}
 /* idle sprite */
 function petIdle(el,sp,st,bodyH){const [w,h,n,cols,fps,r,bot,cx]=PETD[sp].s[st].i,rows=Math.ceil(n/cols),H=bodyH*PET_SCALE[st]/r,W=H*w/h;
  el.style.cssText=`position:absolute;width:${W}px;height:${H}px;left:${-cx*W}px;top:${-(1-bot)*H}px;background-repeat:no-repeat`;
- const src=`img/pet/${sp}_${st}_idle.webp`,im=new Image();im.onload=()=>{el.style.backgroundImage=`url(${src})`;el.style.backgroundSize=`${cols*100}% ${rows*100}%`};im.src=src;
- const t0=performance.now();let last=-1;const step=t=>{if(!el.isConnected)return;const i=Math.floor((t-t0)/1000*fps)%n;if(i!==last&&i>=0){last=i;el.style.backgroundPosition=`${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(rows-1)*100}%`}requestAnimationFrame(step)};requestAnimationFrame(step)}
+ const bh=bodyH*PET_SCALE[st];el.innerHTML=petMudHTML(bh,cx*W,(1-bot)*H);const src=`img/pet/${sp}_${st}_idle.webp`,im=new Image();im.onload=()=>{el.style.backgroundImage=`url(${src})`;el.style.backgroundSize=`${cols*100}% ${rows*100}%`;const m=el.querySelector(".petmud");if(m){m.style.webkitMaskImage=m.style.maskImage=`url(${src})`;m.style.webkitMaskSize=m.style.maskSize=`${cols*100}% ${rows*100}%`}};im.src=src;
+ const t0=performance.now();let last=-1;const step=t=>{if(!el.isConnected)return;const i=Math.floor((t-t0)/1000*fps)%n;if(i!==last&&i>=0){last=i;const bp=el.style.backgroundPosition=`${(i%cols)/(cols-1)*100}% ${Math.floor(i/cols)/(rows-1)*100}%`,m=el.querySelector(".petmud");if(m)m.style.webkitMaskPosition=m.style.maskPosition=bp}requestAnimationFrame(step)};requestAnimationFrame(step)}
 /* green-screen clip on a canvas, lined up with the idle sprite */
 const PETV={};let petPlaying=null;
 function petClip(a){const k=`${a}`;return PETV[k]||(PETV[k]=fetch(`img/pet/${a}.mp4`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(new Blob([b],{type:"video/mp4"}))).catch(e=>{delete PETV[k];throw e}))}
 async function petAct(act,loop){const an=$("#petan"),idle=$("#petidle");if(!an||!idle)return;const u=U(),p=u.pet,sp=p.sp,st=petStageOf(p),me={};petPlaying=me;let url;
  try{url=await petClip(`${sp}_${st}_${act}`)}catch(e){return}
  if(petPlaying!==me||!an.isConnected)return;const [w,h,top,feet,cx]=PETD[sp].s[st].c,H=petBody()*PET_SCALE[st]/(feet-top),W=H*w/h;
- const v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.loop=!!loop;v.src=url;
+ const v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.loop=!!loop&&act!=="sleep";v.src=url;
  const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.style.cssText=`position:absolute;width:${W}px;height:${H}px;left:${-cx*W}px;top:${-feet*H}px`;const c=cv.getContext("2d",{willReadFrequently:true});let on=false;
- const end=()=>{cv.remove();try{v.pause();v.removeAttribute("src");v.load()}catch(e){}if(petPlaying===me){petPlaying=null;idle.style.visibility="";if(U().pet&&U().pet.sick)petAct("sad",true)}};
- v.onerror=end;try{await v.play()}catch(e){end2();return}
+ const end=()=>{cv.remove();try{v.pause();v.removeAttribute("src");v.load()}catch(e){}if(petPlaying===me){petPlaying=null;idle.style.visibility="";if(U().pet&&U().pet.sick)petAct("sad",true);else if(U().pet&&U().pet.slp)petAct("sleep",true)}};
+ v.onerror=end;if(act==="sleep"&&loop==="deep")v.addEventListener("loadedmetadata",()=>{v.currentTime=v.duration*.68},{once:true});try{await v.play()}catch(e){end2();return}
  function end2(){cv.remove();if(petPlaying===me){petPlaying=null;idle.style.visibility=""}}
- const tick=()=>{if(petPlaying!==me||!an.isConnected){cv.remove();try{v.pause()}catch(e){}return}if(v.ended){end();return}
-  if(v.readyState>=2){c.drawImage(v,0,0,w,h);const im=c.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const m=Math.max(d[i],d[i+2]),k=d[i+1]-m;if(k>12){d[i+3]=k>90?0:k>40?255*(90-k)/50:255;d[i+1]=m}}c.putImageData(im,0,0);
+ const tick=()=>{if(petPlaying!==me||!an.isConnected){cv.remove();try{v.pause()}catch(e){}return}if(v.ended){if(act==="sleep"&&U().pet&&U().pet.slp){v.currentTime=v.duration*.68;v.play().catch(()=>{})}else{end();return}}
+  if(v.readyState>=2){c.drawImage(v,0,0,w,h);const im=c.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const m=Math.max(d[i],d[i+2]),k=d[i+1]-m;if(k>12){d[i+3]=k>90?0:k>40?255*(90-k)/50:255;d[i+1]=m}}c.putImageData(im,0,0);if(p.bath<25){const bh=(feet-top)*h,bx=cx*w,by=feet*h;c.globalCompositeOperation="source-atop";c.fillStyle="rgba(92,58,24,.62)";PET_MUD.forEach(([x,y,a,b2])=>{c.beginPath();c.ellipse(bx+x*bh,by-y*bh,a*bh,b2*bh,.3,0,7);c.fill()});c.globalCompositeOperation="source-over"}
    if(!on){on=true;an.querySelectorAll("canvas").forEach(x=>x.remove());an.appendChild(cv);idle.style.visibility="hidden"}}
   requestAnimationFrame(tick)};tick()}
 function petBody(){const y=$("#petyard");return y?y.clientWidth*.56:160}
-function petBar(ic,n,v){const c=v<25?"var(--bad)":v<50?"var(--sun,#E9A800)":"var(--good)";return `<div style="display:flex;align-items:center;gap:8px"><span style="width:86px" class="small">${ic} ${n}</span><div style="flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(v)}%;background:${c};transition:width .5s"></i></div><span class="small muted" style="width:30px;text-align:right">${Math.round(v)}</span></div>`}
+function petBar(ic,n,th,v){const c=`hsl(${Math.round(Math.min(100,v)*1.25)} 62% 46%)`;return `<div class="petneed${v<30?" low":""}"><span>${ic} <b>${n}</b> <small>${th}</small></span><div><i style="width:${Math.max(3,Math.round(v))}%;background:${c}"></i></div></div>`}
 /* home card */
 function petCard(u){petCoins(u);const p=petTick(u);
  if(!p)return `<section class="panel" style="flex-direction:row;align-items:center;gap:12px;justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><img src="img/pet/blaze_1.webp" alt="" style="width:64px;height:64px;object-fit:contain"><div><span class="eyebrow">My pet 🐾</span><div class="small muted">Study, get coins, and take care of a puppy.</div></div></div><button class="btn" data-pet>Choose</button></section>`;
@@ -3040,32 +3060,59 @@ function petPage(){const u=U(),app=$("#app"),C=petCoins(u);petPlaying=null;const
   app.querySelectorAll("[data-psel]").forEach(b=>b.onclick=()=>{const k=b.dataset.psel;if(!u.pet)u.pet=petNew(k);else if(u.pet.own[k]!=null)u.pet.sp=k;else{if(C.n<200)return;C.n-=200;u.pet.own[k]=0;u.pet.sp=k}save();view.pet=true;petPage();scrollTo(0,0);petAct("happy")});return}
  save();const sp=p.sp,st=petStageOf(p),D=PETD[sp],g=p.own[sp]||0;
  app.innerHTML=`<button class="back" data-home>← Contents</button><div class="top"><div><span class="eyebrow">My pet 🐾 · ${["","Puppy","Young dog","Super dog"][st]}</span><h2>${esc(D.n)} <span class="small muted">${esc(D.th)}</span></h2></div><b id="petc" style="font-size:1.15rem;white-space:nowrap"></b></div>
- <div id="petyard"><div id="petm"></div><div id="petan"><i id="petsh"></i><div id="petidle"></div></div><div id="petfx"></div><div id="petsay"></div></div>
- <div id="petshop" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+ <div id="petyard"><div id="petm"></div><div id="petan"><i id="petsh"></i><div id="petidle"></div></div><div id="petfly"><span>🪰</span><span>🪰</span></div><div id="petwant" hidden></div><div id="petdark"></div><div id="petbath" hidden></div><div id="petfx"></div><div id="petsay"></div></div>
+ <div id="petshop" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
  <section class="panel" id="petst" style="gap:8px"></section>
- <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+20</b></span><span>Find it! each new word today: <b>+2</b> with no hint, <b>+1</b> with one hint. More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">หมาจะหิว เบื่อ และอึฉี่ตามเวลาจริง ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
+ <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+20</b></span><span>Find it! each new word today: <b>+2</b> with no hint, <b>+1</b> with one hint. More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">หมาจะหิว เบื่อ ตัวเลอะ และง่วงตามเวลาจริง ถ้าปวดฉี่แล้วไม่พาไป Potty จะอึฉี่ในสนาม พลังงานหมดก็หลับเอง ควรอาบน้ำทุก 3 วัน ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
  <div class="btnrow"><button class="btn ghost" id="petmore">My dogs</button></div>`;
  $("#petmore").onclick=()=>{view.pet="shop";petPage();scrollTo(0,0)};
  const say=t=>{const s=$("#petsay");if(!s)return;s.textContent=t;s.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>s.classList.remove("on"),2600)};
  const fx=(e,n)=>{const f=$("#petfx");for(let i=0;i<(n||5);i++){const x=document.createElement("span");x.textContent=e;x.style.left=(35+Math.random()*30)+"%";x.style.animationDelay=(i*.13)+"s";f.appendChild(x);setTimeout(()=>x.remove(),2200)}};
  const grow=n=>{const a=petStageOf(p);p.own[sp]=(p.own[sp]||0)+n;const b=petStageOf(p);if(b>a){save();petPage();const s=$("#petsay");s.textContent="I grew up! 🎉";s.classList.add("on");setTimeout(()=>s.classList.remove("on"),4000);try{const r=$("#petyard").getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,40)}catch(e){}petAct("happy");return true}return false};
- const draw=()=>{$("#petc").innerHTML=PCOIN+" "+C.n;const m=petMood(p),nx=st<3?PET_GROW[st+1]:0;
-  $("#petst").innerHTML=`<b>${m[0]} ${m[1]}</b>${petBar("🍽️","Food",p.food)}${petBar("🎾","Happy",p.happy)}${petBar("🧹","Clean",100-p.mess.length*25)}${nx?`<div class="small muted">Growing: ${g0()}/${nx} · food, treats and play help ${esc(D.n)} grow.</div>`:`<div class="small muted">Fully grown 👑</div>`}`;
-  $("#petshop").innerHTML=PET_SHOP.map(([k,e,n,c])=>{const off=C.n<c||(k==="med"?!p.sick:p.sick);return `<button class="btn ${k==="med"&&p.sick?"":"ghost"}" data-pbuy="${k}" ${off?"disabled":""} style="flex-direction:column;display:flex;align-items:center;gap:2px;padding:8px 2px;min-width:0;line-height:1.2;font-size:.82rem"><span style="font-size:1.6rem;line-height:1.2">${e}</span><span>${n}</span><span class="small">${PCOIN+" "+c}</span></button>`}).join("");
+ const draw=()=>{$("#petyard").classList.toggle("dirty",p.bath<25);$("#petyard").classList.toggle("night",!!p.slp);{const b=$("#petwant"),l=p.sick?null:p.slp?["","💤"]:petLow(p)[0];b.hidden=!l||!!p.sick;if(l)b.textContent=l[1]};$("#petc").innerHTML=PCOIN+" "+C.n;const m=petMood(p),nx=st<3?PET_GROW[st+1]:0;
+  $("#petst").innerHTML=`<b>${m[0]} ${m[1]}</b><div class="petneeds">${PET_NEEDS.map(n=>petBar(n[1],n[2],n[3],p[n[0]])).join("")}</div>${nx?`<div class="small muted">Growing: ${g0()}/${nx} · food, treats and play help ${esc(D.n)} grow.</div>`:`<div class="small muted">Fully grown 👑</div>`}`;
+  $("#petshop").innerHTML=PET_SHOP.map(([k,e,n,c])=>{const off=C.n<c||(k==="med"?!p.sick:p.sick||(p.slp&&k!=="sleep"));if(k==="sleep"&&p.slp){e="⏰";n="Wake up"}return `<button class="btn ${k==="med"&&p.sick?"":"ghost"}" data-pbuy="${k}" ${off?"disabled":""} style="flex-direction:column;display:flex;align-items:center;gap:2px;padding:8px 2px;min-width:0;line-height:1.2;font-size:.74rem"><span style="font-size:1.6rem;line-height:1.2">${e}</span><span>${n}</span><span class="small">${c?PCOIN+" "+c:"Free"}</span></button>`}).join("");
   $("#petm").innerHTML=p.mess.map((x,i)=>`<button data-pmess="${i}" aria-label="Clean" style="left:${x.x}%;top:${x.y}%">${x.k==="poop"?"💩":"<i></i>"}</button>`).join("");
   $("#petm").querySelectorAll("[data-pmess]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+b.dataset.pmess;b.disabled=true;b.innerHTML="🧹";b.classList.add("cl");setTimeout(()=>{if(!p.mess[i])return;p.mess.splice(i,1);p.happy=Math.min(100,p.happy+3);if(p.mess.length<4)p.md=0;save();draw();if(!p.mess.length){say("So clean! Thank you!");fx("✨");if(!p.sick)petAct("happy")}},450)});
   $("#petshop").querySelectorAll("[data-pbuy]").forEach(b=>b.onclick=()=>buy(b.dataset.pbuy))};
  const g0=()=>p.own[sp]||0;
+ /* bath: rub foam all over the dog, then rinse. Coins are taken only when the bath is finished. */
+ const bath=cost=>{const Y=$("#petyard"),B=$("#petbath"),H=petBody()*PET_SCALE[st],W=Y.clientWidth,cx=W/2,cy=Y.clientHeight*.76;petPlaying=null;$("#petan").querySelectorAll("canvas").forEach(x=>x.remove());$("#petidle").style.visibility="";
+  Y.classList.add("bathing");B.hidden=false;$("#petshop").style.display="none";
+  const tw=H*1.15,th=H*.42;B.innerHTML=`<svg id="pettub" viewBox="0 0 200 74" style="left:${cx-tw/2}px;top:${cy-th*.72}px;width:${tw}px;height:${th}px" preserveAspectRatio="none"><path d="M8 10h184l-16 54q-2 8-12 8H36q-10 0-12-8z" fill="#8E6BE0"/><path d="M8 10h184l-5 16H13z" fill="#A98BF0"/><rect x="2" y="3" width="196" height="13" rx="6.5" fill="#C9B6FA"/><g fill="#fff" opacity=".85"><ellipse cx="100" cy="52" rx="11" ry="8"/><circle cx="85" cy="42" r="4.4"/><circle cx="94" cy="36" r="4.4"/><circle cx="106" cy="36" r="4.4"/><circle cx="115" cy="42" r="4.4"/></g></svg><div id="petfoam"></div><div id="pettip"><b>Rub the dog with your finger 🧼</b><div><i></i></div></div><button class="btn ghost" id="petbx">✕</button><button class="btn" id="petrin" hidden>🚿 Rinse</button>`;
+  const cells={},NX=3,NY=4,need=NX*NY*2;let got=0,down=false,lx=0,ly=0,done=false,cnt=0;
+  const stop=()=>{Y.classList.remove("bathing");B.hidden=true;B.innerHTML="";Y.onpointerdown=Y.onpointermove=Y.onpointerup=Y.onpointercancel=null;const sh=$("#petshop");if(sh)sh.style.display="grid"};
+  $("#petbx").onclick=e=>{e.stopPropagation();stop();draw()};
+  const foam=(x,y)=>{const f=$("#petfoam");if(!f||cnt>90)return;cnt++;const d=document.createElement("i"),z=H*(.1+Math.random()*.1);d.style.cssText=`left:${x+(Math.random()-.5)*H*.08}px;top:${y+(Math.random()-.5)*H*.08}px;width:${z}px;height:${z}px`;f.appendChild(d)};
+  const rub=ev=>{if(done)return;const q=Y.getBoundingClientRect(),x=ev.clientX-q.left,y=ev.clientY-q.top;if(Math.hypot(x-lx,y-ly)<H*.06)return;lx=x;ly=y;const u1=(x-(cx-H*.36))/(H*.72),v1=(y-(cy-H))/(H*.86);if(u1<0||u1>=1||v1<0||v1>=1)return;foam(x,y);
+   const k=Math.floor(u1*NX)+"-"+Math.floor(v1*NY);if((cells[k]||0)<2){cells[k]=(cells[k]||0)+1;got++}
+   const pc=Math.min(1,got/(need*.85));$("#pettip i").style.width=pc*100+"%";if(cnt===8)say("That tickles!");
+   if(pc>=1){done=true;$("#pettip b").textContent="Now wash it off!";$("#petrin").hidden=false}};
+  Y.onpointerdown=e=>{if(e.target.closest("button"))return;down=true;try{Y.setPointerCapture(e.pointerId)}catch(_){}rub(e)};Y.onpointermove=e=>{if(down)rub(e)};Y.onpointerup=Y.onpointercancel=()=>{down=false};
+  $("#petrin").onclick=e=>{e.stopPropagation();if(C.n<cost){stop();draw();return}$("#petrin").disabled=true;$("#petbx").hidden=true;
+   const f=$("#petfoam");for(let i=0;i<46;i++){const d=document.createElement("b");d.style.cssText=`left:${cx+(Math.random()-.5)*H*.95}px;top:${cy-H*1.25}px;height:${8+Math.random()*10}px;--f:${H*1.1}px;animation-delay:${Math.random()*1.6}s`;f.appendChild(d)}
+   const sh=document.createElement("span");sh.id="petsho";sh.textContent="🚿";sh.style.cssText=`left:${cx}px;top:${cy-H*1.36}px`;f.appendChild(sh);f.classList.add("rinse");Y.classList.add("rinsing");
+   C.n-=cost;p.bath=100;p.happy=Math.min(100,p.happy+15);save();
+   setTimeout(()=>{Y.classList.remove("rinsing");if(!Y.isConnected)return;stop();if(grow(cost))return;draw();say("So fresh and clean!");fx("✨",8);petAct("happy")},2500)}};
  const buy=k=>{const it=PET_SHOP.find(x=>x[0]===k);if(C.n<it[3])return;
   if(k==="med"){if(!p.sick)return;C.n-=it[3];p.sick=false;p.z=0;p.md=0;p.food=Math.max(p.food,30);p.happy=Math.max(p.happy,30);save();const n=document.createElement("div");n.className="petneedle";n.textContent="💉";$("#petyard").appendChild(n);setTimeout(()=>{n.remove();draw();say("I feel better now!");fx("💚",7);petAct("happy")},1500);return}
   if(p.sick)return;
+  if(k==="sleep"){if(p.slp){p.slp=false;save();draw();say("Good morning!");petPlaying=null;$("#petan").querySelectorAll("canvas").forEach(x=>x.remove());$("#petidle").style.visibility="";petAct("happy")}else if(p.en>90)say("I'm not sleepy!");else{p.slp=true;save();draw();say("Good night...");petAct("sleep")}return}
+  if(p.slp)return;
+  if(k==="pet"){love();return}
+  if(k==="potty"){if(p.blad>80){say("I don't need to go.");return}p.blad=100;save();draw();fx("💦",3);say("Ahh... much better!");petAct("happy");return}
+  if(k==="bath"){if(p.bath>85){say("I'm already clean!");return}bath(it[3]);return}
   if(k!=="ball"&&p.food>=92){say("I'm full!");return}if(k==="ball"&&p.happy>=95){say("I'm tired. Let's rest!");petAct("sleep");return}
   C.n-=it[3];if(k==="kibble"){p.food=Math.min(100,p.food+40);p.happy=Math.min(100,p.happy+4)}if(k==="treat"){p.food=Math.min(100,p.food+18);p.happy=Math.min(100,p.happy+18)}if(k==="ball")p.happy=Math.min(100,p.happy+28);
   p.z=0;save();try{tone([660,880],"sine",.05,.12)}catch(e){}if(grow(it[3]))return;draw();
   if(k==="ball"){petAct(["ball","ball","jump","roll"][Math.floor(Math.random()*4)]);say("Let's play!");fx("🎾",3)}else{petAct("eat");say(k==="treat"?"My favorite!":"Yummy!");fx("❤️")}};
  petIdle($("#petidle"),sp,st,petBody());draw();$("#petsh").style.width=petBody()*PET_SCALE[st]*.8+"px";
- $("#petan").onclick=()=>{if(p.sick){say("I don't feel good...");return}const n=Date.now();if(n-(p.pat||0)>20*60e3){p.pat=n;p.happy=Math.min(100,p.happy+5);save();draw();fx("❤️",4)}say(["Woof!","I like you!","Hello!"][Math.floor(Math.random()*3)]);petAct(Math.random()<.5?"paw":"happy")};
- if(p.sick)petAct("sad",true);else if(p.food<25)petAct("sad");}
+ const love=()=>{if(p.soc>=98){say("I love you too!");petAct("paw");return}p.soc=Math.min(100,p.soc+20);p.happy=Math.min(100,p.happy+2);save();draw();fx("❤️",4);say(["Woof!","I like you!","More, please!"][Math.floor(Math.random()*3)]);petAct(Math.random()<.5?"paw":"happy")};
+ $("#petan").onclick=()=>{if($("#petyard").classList.contains("bathing"))return;if(p.sick){say("I don't feel good...");return}if(p.slp){say("Zzz...");return}love()};
+ /* the dog does things by itself, and needs keep moving while you watch */
+ const Y0=$("#petyard");clearInterval(petPage.iv);petPage.iv=setInterval(()=>{if(!Y0.isConnected){clearInterval(petPage.iv);return}if(document.hidden||Y0.classList.contains("bathing"))return;const s0=p.slp,k0=p.sick;petTick(U());if(U().pet!==p)return;draw();if(p.sick){if(!k0)petAct("sad",true);return}if(p.slp){if(!s0)petAct("sleep");return}if(s0){say("Good morning!");petAct("happy");return}if(petPlaying)return;
+  const l=(petLow(p)[0]||[])[0];petAct(l==="en"?"down":l==="food"||l==="soc"||l==="bath"?(Math.random()<.6?"sad":"paw"):l==="happy"?"ball":["sit","jump","roll","down","paw","happy"][Math.floor(Math.random()*6)])},11000);
+ if(p.sick)petAct("sad",true);else if(p.slp)petAct("sleep","deep");else if(petLow(p).length)petAct("sad");}
 /*PETEND*/
 /*BLD*/var BLD=STEPS.length;try{STEP_IC[BLD]="⚡"}catch(_){}STEPS.push(["Build it fast",(e,i)=>stepBuild(e,i),"See the Thai. Tap the English words in the right order, fast. This trains you to make sentences quickly when you speak."]);INSTR[String(BLD)]="See the Thai. Tap the English words in the right order, fast. This trains you to make sentences quickly when you speak.";
 function bldItems(e){const ok=l=>{const n=l[1].split(/\s+/).length;return l[2]&&n>=4&&n<=11&&!/["“”]/.test(l[1])&&(l[1].match(/[.!?](\s|$)/g)||[]).length<=1};const L=e.lines.filter(ok);const q=L.filter(l=>/\?\s*$/.test(l[1])),o=L.filter(l=>!/\?\s*$/.test(l[1]));return [...shuf(q).slice(0,3),...shuf(o)].slice(0,6)}
@@ -3147,7 +3194,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=395;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=396;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
