@@ -2999,7 +2999,7 @@ function petToast(t){const d=document.createElement("div");d.textContent=t;d.cla
 /* study → coins. key given: paid once only */
 function petPay(n,key){const u=U(),c=petCoins(u);if(key){if(c.paid[key])return 0;c.paid[key]=1}c.n+=n;save();petToast(`+${n} 🪙`);return n}
 function petPayStep(){try{const i=view.ep;if(i==null||U().fin[i])return;petPay(3,i+":"+PLAN(i)[view.step])}catch(e){}}
-function petPayHunt(){const u=U(),c=petCoins(u),t=today();if(c.hd!==t){c.hd=t;c.hn=0}if(c.hn>=3)return;c.hn++;petPay(5)}
+function petPayHunt(){const u=U(),c=petCoins(u),t=today();if(c.hd!==t){c.hd=t;c.hn=0}if(c.hn>=1)return;c.hn=1;petPay(15)}
 /* idle sprite */
 function petIdle(el,sp,st,bodyH){const [w,h,n,cols,fps,r,bot,cx]=PETD[sp].s[st].i,rows=Math.ceil(n/cols),H=bodyH*PET_SCALE[st]/r,W=H*w/h;
  el.style.cssText=`position:absolute;width:${W}px;height:${H}px;left:${-cx*W}px;top:${-(1-bot)*H}px;background-repeat:no-repeat`;
@@ -3038,7 +3038,7 @@ function petPage(){const u=U(),app=$("#app"),C=petCoins(u);petPlaying=null;const
  <div id="petyard"><div id="petm"></div><div id="petan"><i id="petsh"></i><div id="petidle"></div></div><div id="petfx"></div><div id="petsay"></div></div>
  <div id="petshop" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
  <section class="panel" id="petst" style="gap:8px"></section>
- <details class="panel"><summary>How to get coins 🪙</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+20</b></span><span>Find it! picture: <b>+5</b> (3 times a day)</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">หมาจะหิว เบื่อ และอึฉี่ตามเวลาจริง ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
+ <details class="panel"><summary>How to get coins 🪙</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+20</b></span><span>Find it! (12 words): <b>+15</b> once a day</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">หมาจะหิว เบื่อ และอึฉี่ตามเวลาจริง ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
  <div class="btnrow"><button class="btn ghost" id="petmore">My dogs</button></div>`;
  $("#petmore").onclick=()=>{view.pet="shop";petPage();scrollTo(0,0)};
  const say=t=>{const s=$("#petsay");if(!s)return;s.textContent=t;s.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>s.classList.remove("on"),2600)};
@@ -3142,7 +3142,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=388;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=389;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
