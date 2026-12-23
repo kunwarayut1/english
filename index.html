@@ -2999,6 +2999,8 @@ function lvlPage(){const u=U(),app=$("#app");u.lvh=u.lvh||[];
 const PCOIN=`<i class="pcoin" role="img" aria-label="coins"></i>`;
 const PET_SCALE=[0,.74,.88,1],PET_GROW=[0,0,120,400],PET_H=3600e3;
 const PET_SHOP=[["kibble","🥣","Food",8],["treat","🦴","Treat",12],["ball","🎾","Ball",6],["bath","🛁","Bath",10],["potty","🌳","Potty",0],["sleep","💤","Sleep",0],["pet","🤚","Pet",0],["med","💉","Injection",15]];
+/* appetite, like the real dogs: [hunger lost per hour, one bowl, one treat, label] */
+const PET_BIG=[2.78,30,14,"Big eater"],PET_EAT={fawn:PET_BIG,blaze:PET_BIG,pom:PET_BIG,blacktan:[1.39,50,22,"Small eater"]};
 const petDog0=()=>({food:60,happy:60,bath:100,en:80,soc:60,blad:70,z:0,sick:false,slp:false});
 function petNew(sp){return {sp,own:{[sp]:0},t:Date.now(),mess:[],d:{[sp]:petDog0()}}}
 const PET_PRICE=[0,200,300,400],PET_KEYS=["food","happy","bath","en","soc","blad","z","sick","slp"];
@@ -3017,7 +3019,7 @@ function petTick(u){const P=u.pet;if(!P)return null;petFix(P);const now=Date.now
  D.forEach((p,i)=>{if(p.hotel&&p.hotel.until<=now-h*PET_H)petHome(P,K[i],p.hotel.until)});
  while(h>1e-6){const d=Math.min(.25,h);h-=d;const at=now-h*PET_H,cap=petCap(P);
   D.forEach((p,i)=>{if(p.hotel){if(at>=p.hotel.until)petHome(P,K[i],p.hotel.until);return}const dn=(k,x)=>{p[k]=Math.max(0,p[k]-x)},z=p.slp?.5:1;
-   dn("food",d*2.1*z);dn("happy",d*z*(1.4+(P.mess.length>=cap/2?.8:0)+(p.bath<25?.8:0)));dn("bath",d*1.39);dn("soc",d*1.6*z);
+   dn("food",d*PET_EAT[K[i]][0]*z);dn("happy",d*z*(1.4+(P.mess.length>=cap/2?.8:0)+(p.bath<25?.8:0)));dn("bath",d*1.39);dn("soc",d*1.6*z);
    if(p.slp){p.en=Math.min(100,p.en+d*30);if(p.en>=100)p.slp=false}else{dn("en",d*3.3);if(p.en<=0)p.slp=true}
    dn("blad",d*10*z);if(p.blad<=0){petMess(P);p.blad=100}
    p.z=p.food>0?0:(p.z||0)+d;if(p.z>=24)p.sick=true});
@@ -3091,13 +3093,13 @@ function petPage(){const u=U(),app=$("#app"),C=petCoins(u);petPlaying={};const P
   app.querySelectorAll("[data-phb]").forEach(b=>b.onclick=()=>{const k=b.dataset.phb,q=P.d[k];if(!q.hotel)return;C.n+=full(k)*PET_HOTEL;petHome(P,k,Date.now());P.sp=k;save();view.pet=true;petPage();scrollTo(0,0);petAct("happy",0,k)});
   dd();return}
  save();const ks=petAt(P),N=ks.length,away=petN(P)-N,pos={};ks.forEach((k,i)=>pos[k]=PET_POS[N][i]);let sp=p.sp,st=petStageOf(p),D=PETD[sp];
- const hd=()=>`<span class="eyebrow">${N>1?"My dogs":"My pet"} 🐾 · ${["","Puppy","Young dog","Super dog"][st]}</span><h2>${esc(D.n)} <span class="small muted">${esc(D.th)}</span></h2>`;
+ const hd=()=>`<span class="eyebrow">${N>1?"My dogs":"My pet"} 🐾 · ${["","Puppy","Young dog","Super dog"][st]} · ${PET_EAT[sp][3]}</span><h2>${esc(D.n)} <span class="small muted">${esc(D.th)}</span></h2>`;
  app.innerHTML=`<button class="back" data-home>← Contents</button><div class="top"><div id="pethd">${hd()}</div><b id="petc" style="font-size:1.15rem;white-space:nowrap"></b></div>
  <div id="petyard"><div id="petm"></div>${ks.map(k=>`<div class="petdog" id="pd-${k}" data-pk="${k}" style="left:${pos[k][0]}%;top:${pos[k][1]}%;z-index:${Math.round(pos[k][1])}"><i class="petsh"></i><div class="petidle"></div><div class="petfly"><span>🪰</span><span>🪰</span></div><div class="petwant" hidden></div></div>`).join("")}<div id="petdark"></div><div id="petbath" hidden></div><div id="petfx"></div><div id="petsay"></div></div>
  ${N>1?`<div id="petpick" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div>`:""}
  <div id="petshop" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
  <section class="panel" id="petst" style="gap:8px"></section>
- <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+30</b></span><span>Find it! each new word with no hint: <b>+1</b> (10 a day at most). More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">หมาจะหิว เบื่อ ตัวเลอะ และง่วงตามเวลาจริง ถ้าปวดฉี่แล้วไม่พาไป Potty จะอึฉี่ในสนาม พลังงานหมดก็หลับเอง ควรอาบน้ำทุก 3 วัน ทุกตัวอยู่ด้วยกันในสนาม แต่กิน เล่น อาบน้ำ และฉีดยาแยกตัว ส่วน Potty กับ Sleep ทำทีเดียวได้ทุกตัว ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
+ <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+3</b></span><span>Finish a lesson: <b>+30</b></span><span>Find it! each new word with no hint: <b>+1</b> (10 a day at most). More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">กำไร มั่งมี โชคดี กินเก่ง หิวไวและต้องให้บ่อย ส่วนถุงเงินกินน้อย หมาจะหิว เบื่อ ตัวเลอะ และง่วงตามเวลาจริง ถ้าปวดฉี่แล้วไม่พาไป Potty จะอึฉี่ในสนาม พลังงานหมดก็หลับเอง ควรอาบน้ำทุก 3 วัน ทุกตัวอยู่ด้วยกันในสนาม แต่กิน เล่น อาบน้ำ และฉีดยาแยกตัว ส่วน Potty กับ Sleep ทำทีเดียวได้ทุกตัว ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
  <div class="btnrow"><button class="btn ghost" id="pethot">Pet hotel 🏨${away?` (${away})`:""}</button><button class="btn ghost" id="petmore">${petN(P)<4?"Buy another dog":"My dogs"}</button></div>`;
  $("#pethot").onclick=()=>{view.pet="hotel";petPage();scrollTo(0,0)};
  $("#petmore").onclick=()=>{view.pet="shop";petPage();scrollTo(0,0)};
@@ -3143,7 +3145,7 @@ function petPage(){const u=U(),app=$("#app"),C=petCoins(u);petPlaying={};const P
   if(k==="pet"){love();return}
   if(k==="bath"){if(p.bath>85){say("I'm already clean!");return}bath(it[3]);return}
   if(k!=="ball"&&p.food>=92){say("I'm full!");return}if(k==="ball"&&p.happy>=95){say("I'm tired. Let's rest!");petAct("sleep");return}
-  C.n-=it[3];if(k==="kibble"){p.food=Math.min(100,p.food+40);p.happy=Math.min(100,p.happy+4)}if(k==="treat"){p.food=Math.min(100,p.food+18);p.happy=Math.min(100,p.happy+18)}if(k==="ball")p.happy=Math.min(100,p.happy+28);
+  C.n-=it[3];if(k==="kibble"){p.food=Math.min(100,p.food+PET_EAT[sp][1]);p.happy=Math.min(100,p.happy+4)}if(k==="treat"){p.food=Math.min(100,p.food+PET_EAT[sp][2]);p.happy=Math.min(100,p.happy+18)}if(k==="ball")p.happy=Math.min(100,p.happy+28);
   p.z=0;save();try{tone([660,880],"sine",.05,.12)}catch(e){}if(grow(it[3]))return;draw();
   if(k==="ball"){petAct(["ball","ball","jump","roll"][Math.floor(Math.random()*4)]);say("Let's play!");fx("🎾",3)}else{petAct("eat");say(k==="treat"?"My favorite!":"Yummy!");fx("❤️")}};
  ks.forEach(k=>{const e=$("#pd-"+k),z=petStageOf(P,k),H=petBody()*PET_SCALE[z];e.style.setProperty("--h",H+"px");petIdle(e.querySelector(".petidle"),k,z,petBody());e.querySelector(".petsh").style.width=H*.8+"px"});draw();
@@ -3236,7 +3238,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=400;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=401;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
