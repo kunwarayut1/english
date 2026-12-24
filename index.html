@@ -3038,7 +3038,7 @@ function petToast(t){const d=document.createElement("div");d.innerHTML=t;d.class
 /* study → coins. key given: paid once only */
 function petPay(n,key){const u=U(),c=petCoins(u);if(key){if(c.paid[key])return 0;c.paid[key]=1}c.n+=n;save();petToast(`+${n} ${PCOIN}`);return n}
 function petPayStep(){try{const i=view.ep;if(i==null||U().fin[i])return;petPay(5,i+":"+PLAN(i)[view.step])}catch(e){}}
-function petPayHunt(list,hl,shown,miss){const u=U(),c=petCoins(u),t=today(),MAX=10;if(!c.hw||c.hw.d!==t)c.hw={d:t,w:[]};let a=0,b=0,old=0;
+function petPayHunt(list,hl,shown,miss){const u=U(),c=petCoins(u),t=today(),MAX=20;if(!c.hw||c.hw.d!==t)c.hw={d:t,w:[]};let a=0,b=0,old=0;
  list.forEach(w=>{if(c.hw.w.includes(w)){old++;return}c.hw.w.push(w);if(shown.has(w)||hl[w])b++;else a++});
  const cut=Math.min(a,Math.max(0,miss-5)),got=c.hw.n||0,n=Math.min(a-cut,Math.max(0,MAX-got));c.hw.n=got+n;if(n>0)petPay(n);else save();
  return `<div><b>+${n} ${PCOIN}</b></div><div class="small muted">${[a?`No hint: ${a} × 1`:"",b?`With hints: ${b} × 0`:"",old?`Already played today: ${old} × 0`:"",cut?`Missed taps over 5: −${cut}`:"",`Today: ${c.hw.n}/${MAX}`].filter(Boolean).join(" · ")}</div>${c.hw.n>=MAX?`<div class="small muted">That's all the Find it coins for today. Study a lesson to get more!</div>`:""}`}
@@ -3100,7 +3100,7 @@ function petPage(){const u=U(),app=$("#app"),C=petCoins(u);petPlaying={};const P
  ${N>1?`<div id="petpick" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div>`:""}
  <div id="petshop" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
  <section class="panel" id="petst" style="gap:8px"></section>
- <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+5</b></span><span>Finish a lesson: <b>+60</b></span><span>Find it! each new word with no hint: <b>+1</b> (10 a day at most). More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">กำไร มั่งมี โชคดี กินเก่ง หิวไวและต้องให้บ่อย ส่วนถุงเงินกินน้อย หมาจะหิว เบื่อ ตัวเลอะ และง่วงตามเวลาจริง กินข้าวแล้วไม่ถึงชั่วโมงจะอึ แตะที่กองเพื่อเก็บ ถ้าปวดฉี่แล้วไม่พาไป Potty จะฉี่ในสนาม พลังงานหมดก็หลับเอง ควรอาบน้ำทุก 3 วัน ทุกตัวอยู่ด้วยกันในสนาม แต่กิน เล่น อาบน้ำ และฉีดยาแยกตัว ส่วน Potty กับ Sleep ทำทีเดียวได้ทุกตัว ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
+ <details class="panel"><summary>How to get coins ${PCOIN}</summary><div class="small" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"><span>One page of a new lesson: <b>+5</b></span><span>Finish a lesson: <b>+60</b></span><span>Find it! each new word with no hint: <b>+1</b> (20 a day at most). More than 5 missed taps: −1 each</span><span>Weekly listening check: <b>+15</b></span><span>Level check: <b>+30</b></span><span class="muted">กำไร มั่งมี โชคดี กินเก่ง หิวไวและต้องให้บ่อย ส่วนถุงเงินกินน้อย หมาจะหิว เบื่อ ตัวเลอะ และง่วงตามเวลาจริง กินข้าวแล้วไม่ถึงชั่วโมงจะอึ แตะที่กองเพื่อเก็บ ถ้าปวดฉี่แล้วไม่พาไป Potty จะฉี่ในสนาม พลังงานหมดก็หลับเอง ควรอาบน้ำทุก 3 วัน ทุกตัวอยู่ด้วยกันในสนาม แต่กิน เล่น อาบน้ำ และฉีดยาแยกตัว ส่วน Potty กับ Sleep ทำทีเดียวได้ทุกตัว ถ้าปล่อยหิวหรือปล่อยสนามสกปรกนานจะป่วย ฉีดยาแล้วหาย หมาไม่มีวันตาย</span></div></details>
  <div class="btnrow"><button class="btn ghost" id="pethot">Pet hotel 🏨${away?` (${away})`:""}</button><button class="btn ghost" id="petmore">${petN(P)<4?"Buy another dog":"My dogs"}</button></div>`;
  $("#pethot").onclick=()=>{view.pet="hotel";petPage();scrollTo(0,0)};
  $("#petmore").onclick=()=>{view.pet="shop";petPage();scrollTo(0,0)};
@@ -3239,7 +3239,7 @@ setTimeout(()=>ghPull(false),1500);
 
 </script>
 
-<script>const APPV=403;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+<script>const APPV=404;if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 async function appCheck(){try{const t=await (await fetch("sw.js?t="+Date.now(),{cache:"no-store"})).text();const m=t.match(/english-v(\d+)/);if(!m||+m[1]<=APPV)return;const k="english-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});setTimeout(()=>location.reload(),1500)}catch(e){}}
 addEventListener("load",()=>setTimeout(appCheck,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(appCheck,800)});</script>
 </body>
