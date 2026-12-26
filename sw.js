@@ -1,4 +1,4 @@
-const C="english-v430",M="english-media";
+const C="english-v431",M="english-media";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"])));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==M).map(k=>caches.delete(k))).then(()=>caches.open(M)).then(c=>Promise.all(["just-in-time","take-something-out-of-a-place","rip-someone-off","get-a-dose-of-ones-own-medicine","a-little-bit-later"].map(k=>c.delete("img/"+k+".webp"))))));self.clients.claim()});
 const net=(req,ms)=>new Promise((ok,no)=>{const t=setTimeout(no,ms);fetch(req.mode==="navigate"?new Request(req.url,{cache:"no-cache",credentials:"same-origin"}):new Request(req,{cache:"no-cache"})).then(r=>{clearTimeout(t);ok(r)},e=>{clearTimeout(t);no(e)})});
