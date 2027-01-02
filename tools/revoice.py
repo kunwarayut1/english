@@ -38,6 +38,12 @@ def norm(t):
   t=re.sub(r"\$\s?([\d,.]*\d)",r"\1 dollars",t).replace("%"," percent")
   t="".join(c for c in unicodedata.normalize("NFKD",t) if not unicodedata.combining(c))
   return [NUM.get(x,x) for x in re.sub(r"[^a-z0-9 ]"," ",t.lower().replace("’","").replace("'","")).split()]
+PEOPLE=set(CAST)|{'Malee','kiw','Kiw','Top','May','Ryan','Tong'}
+THW=re.compile(r"\b(sawatdee|krap|khrap|khun|mae|yin|dee|tee|dai|roo|jak|khop|keng|mak|mai)\b",re.I)
+NAMES=[(r"\bkiw+(?:en|in|an)may\b","kiw and may"),(r"\b(kiwi|kiwi's|kiw|kew|kiu|q|cue|queue|kyu|quew|q's)\b","kiw"),(r"\bapologi[sz]e","apologize"),(r"\bblue ?f ?x\b","bluefx"),(r"\bchloe|khloe\b","chloe"),(r"\bdr\b\.?","doctor")]
+def names(t):
+  for a,b in NAMES:t=re.sub(a,b,t,flags=re.I)
+  return t
 def verify(f,segs,lines):
   parts=[]
   for i,(s,d) in enumerate(segs):
@@ -49,9 +55,21 @@ def verify(f,segs,lines):
   if len(T)!=len(lines):print('   count',len(T),len(lines));return False
   dg=lambda L:any(any(c.isdigit() for c in x) for x in L)
   for l,t in zip(lines,T):
+    l=names(l);t=names(t)
+    if THW.search(l):  # line with Thai words: check only the English side, the transcript may use Thai script
+      a=norm(l);b=norm(re.sub(r"[\u0e00-\u0e7f]+"," krap ",t));e=[x for x in a if not THW.fullmatch(x)]
+      if not b or len(b)>len(a)+6:print('   mismatch(th):',repr(l[:60]),'|',repr(t[:80]));return False
+      if e and len(e)>2 and sum(x in b for x in e)<len(e)*.6:print('   mismatch(th):',repr(l[:60]),'|',repr(t[:80]));return False
+      if not THW.fullmatch(a[0]) and a[0] not in b[:3] or not THW.fullmatch(a[-1]) and a[-1] not in b[-3:]:print('   mismatch(th):',repr(l[:60]),'|',repr(t[:80]));return False
+      continue
     a=norm(l);b=norm(t)
     if not a or not b:return False
     if len(lines)==1 and len(a)<=2 and len(b)<=3:continue  # one word alone: no cut to check
+    raw=re.findall(r"[A-Za-z']+",l);isn=lambda w:w in PEOPLE
+    # a person's name at the edge is often spelled in another way: check the word next to it
+    if len(a)>3 and abs(len(b)-len(a))<=4:
+      if raw and isn(re.sub(r"'s$","",raw[-1])) and a[-1] not in b[-3:] and a[-2] in b[-4:]:a=a[:-1];b=b+[a[-1]] if a[-1] not in b[-3:] else b
+      if raw and isn(re.sub(r"'s$","",raw[0])) and a[0] not in b[:3] and a[1] in b[:4]:a=a[1:]
     A=''.join(a);B=''.join(b)
     if A[:5] in B[:9] and A[-5:] in B[-9:] and len(b)<=len(a)+5 and len(b)>=len(a)//2:continue
     if (a[0] not in b[:3] and not dg(b[:2])) or (a[-1] not in b[-3:] and not dg(b[-2:])) or len(b)>len(a)+5 or len(b)<len(a)//2:
@@ -170,7 +188,7 @@ def group_lines(V,g):
   return [t for t,_ in sorted(E.items(),key=lambda x:x[1])]
 def revoice(g,V,mj,state):
   texts=group_lines(V,g)
-  if not texts:return False
+  if not texts:state['done'].append(g);return True  # nothing in the app uses this group any more
   pre=re.match(r'[A-Za-z]+',g).group(0);style=STYLE.get(pre,"a friendly English teacher and real people reading words, example sentences and short lines for learners: natural, warm, clear, with the right emotion for each sentence")
   lines=[(t,SP.get(t,"_n")) for t in texts]
   parts=[];segs=[];t0=0.0;gap=0.55
@@ -182,26 +200,27 @@ def revoice(g,V,mj,state):
     for (t,_),(a,d) in zip(ch,ss):segs.append((t,round(t0+a,3),round(d,3)))
     t0+=D+gap
   if DRY:return True
-  ng="v2/"+g;os.makedirs(R+'/audio/v2',exist_ok=True)
+  ng="v2/r_"+g;os.makedirs(R+'/audio/v2',exist_ok=True)
   lst=TP+'_list.txt';open(TP+'_gap.wav','wb')
   sh("ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono","-t",str(gap),TP+'_gap.wav')
-  open(lst,'w').write("".join(f"file '{p}'\nfile TP+'_gap.wav'\n" for p in parts))
+  open(lst,'w').write("".join(f"file '{p}'\nfile '{TP}_gap.wav'\n" for p in parts))
   out=R+f'/audio/{ng}.mp3'
   sh("ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",lst,"-ac","1","-ar","24000","-b:a","48k",out)
+  if dur(out)<segs[-1][1]+segs[-1][2]-0.3:print(' FAIL joined file is too short',g,dur(out),segs[-1]);os.remove(out);return False
   for t,a,d in segs:
     if V["A"].get(t,[None])[0]==g:V["A"][t]=[ng,a,d]
     if t in V["ALT"]:V["ALT"][t]=[[ng,a,d] if v[0]==g else v for v in V["ALT"][t]]
   # slow variant
   sg=g+"_slow";has=any(v[0]==sg for v in V["S"].values()) or any(any(v[0]==sg for v in L) for L in V["SALT"].values())
   if has:
-    nsg="v2/"+sg;sh("ffmpeg","-y","-loglevel","error","-i",out,"-af","atempo=0.82","-b:a","48k",R+f'/audio/{nsg}.mp3')
+    nsg="v2/r_"+sg;sh("ffmpeg","-y","-loglevel","error","-i",out,"-af","atempo=0.82","-b:a","48k",R+f'/audio/{nsg}.mp3')
     for t,a,d in segs:
       if V["S"].get(t,[None])[0]==sg:V["S"][t]=[nsg,round(a/0.82,3),round(d/0.82,3)]
       if t in V["SALT"]:V["SALT"][t]=[[nsg,round(a/0.82,3),round(d/0.82,3)] if v[0]==sg else v for v in V["SALT"][t]]
   # media: put next to the original file's week
   src=f"audio/pk/{V['PK'][g][0]}.mp3" if g in V["PK"] else f"audio/{g}.mp3"
   wk=next((k for k,L in mj.items() if src in L),"0")
-  for x in [f"audio/{ng}.mp3"]+([f"audio/v2/{sg}.mp3"] if has else []):
+  for x in [f"audio/{ng}.mp3"]+([f"audio/v2/r_{sg}.mp3"] if has else []):
     if x not in mj[wk]:mj[wk].append(x)
   state["done"].append(g);return True
 DRY=os.environ.get('RVDRY')=='1'  # only fill the chunk cache (safe to run several at once)
